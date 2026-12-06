@@ -360,13 +360,14 @@ export default function LeadRoutingPage() {
       </Card>
 
       <Card variant="outlined">
-        <CardContent sx={{ p: 0, overflowX: 'auto' }}>
+        <CardContent sx={{ p: 0 }}>
           <Box sx={{ p: 2 }}>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Lead Routing History & Audit Logs
             </Typography>
           </Box>
-          <Table size="small">
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Time</TableCell>
@@ -403,7 +404,8 @@ export default function LeadRoutingPage() {
                 </TableRow>
               )}
             </TableBody>
-          </Table>
+            </Table>
+          </Box>
         </CardContent>
       </Card>
     </Stack>

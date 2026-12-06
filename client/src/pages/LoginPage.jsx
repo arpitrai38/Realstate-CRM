@@ -152,7 +152,7 @@ export default function LoginPage() {
         <Card variant="outlined" sx={{ width: '100%', maxWidth: 440, borderRadius: 3.5, borderColor: '#edf0f5', boxShadow: '0 14px 40px rgba(15, 23, 42, 0.06)' }}>
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack spacing={2.5}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                 <Button
                   component={RouterLink}
                   to="/home"
@@ -253,7 +253,7 @@ export default function LoginPage() {
               </Divider>
 
               <Grid container spacing={1.25}>
-                <Grid size={{ xs: 6 }}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Button
                     component={RouterLink}
                     to="/register-company"
@@ -265,7 +265,7 @@ export default function LoginPage() {
                     Register Company
                   </Button>
                 </Grid>
-                <Grid size={{ xs: 6 }}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Button
                     component={RouterLink}
                     to="/register-customer"

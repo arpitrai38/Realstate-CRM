@@ -23,7 +23,7 @@ import {
   Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import { branchesApi, employeesApi, rolesApi } from '../api/client.js'
+import { branchesApi, employeesApi, resolveAssetUrl, rolesApi } from '../api/client.js'
 import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
@@ -149,7 +149,7 @@ export default function EmployeesPage() {
 
       <Card variant="outlined">
         <CardContent sx={{ p: { xs: 2, sm: 2.5 }, pb: 2 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 Employee & User Management
@@ -201,7 +201,7 @@ export default function EmployeesPage() {
                 <TableRow key={emp.id} hover>
                   <TableCell>
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                      <Avatar src={emp.profilePhotoUrl || undefined} sx={{ width: 32, height: 32 }}>
+                      <Avatar src={resolveAssetUrl(emp.profilePhotoUrl) || undefined} sx={{ width: 32, height: 32 }}>
                         {emp.name?.[0]}
                       </Avatar>
                       <Box>

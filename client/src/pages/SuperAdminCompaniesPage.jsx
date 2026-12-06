@@ -24,7 +24,7 @@ import {
 import LaunchIcon from '@mui/icons-material/Launch'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { superAdminApi } from '../api/client.js'
+import { resolveAssetUrl, superAdminApi } from '../api/client.js'
 import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
@@ -330,7 +330,7 @@ export default function SuperAdminCompaniesPage() {
                   </Typography>
                   <Stack spacing={0.5}>
                     {selected.company.documents.map((doc, idx) => (
-                      <Link key={idx} href={doc.fileUrl} target="_blank" rel="noreferrer" variant="body2">
+                      <Link key={idx} href={resolveAssetUrl(doc.fileUrl)} target="_blank" rel="noreferrer" variant="body2">
                         {doc.title} ({doc.category})
                       </Link>
                     ))}

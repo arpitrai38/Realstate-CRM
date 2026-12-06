@@ -206,8 +206,30 @@ export default function HomePage() {
       </AppBar>
 
       {/* Main Dashboard-Styled Executive Showcase */}
-      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 4.5 } }}>
-        <Stack spacing={3}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2.5, md: 4.5 } }}>
+        <Stack spacing={{ xs: 2.5, md: 3 }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              display: { xs: 'flex', md: 'none' },
+              overflowX: 'auto',
+              pb: 0.25,
+            }}
+          >
+            <Button size="small" variant="outlined" href="#features" sx={{ borderRadius: 99, flexShrink: 0, borderColor: '#e2e8f0', color: '#0f172a', bgcolor: '#ffffff' }}>
+              Features
+            </Button>
+            <Button size="small" variant="outlined" href="#routing" sx={{ borderRadius: 99, flexShrink: 0, borderColor: '#e2e8f0', color: '#0f172a', bgcolor: '#ffffff' }}>
+              Smart Routing
+            </Button>
+            <Button size="small" variant="outlined" href="#pricing" sx={{ borderRadius: 99, flexShrink: 0, borderColor: '#e2e8f0', color: '#0f172a', bgcolor: '#ffffff' }}>
+              Pricing
+            </Button>
+            <Button size="small" variant="outlined" component={RouterLink} to="/register-customer" sx={{ borderRadius: 99, flexShrink: 0, borderColor: '#fed7aa', color: '#ea580c', bgcolor: '#fff7ed' }}>
+              Customer Portal
+            </Button>
+          </Stack>
           {/* Hero Villa Welcome Banner matching Dashboard HeroWelcomeBanner */}
           <Box
             sx={{
@@ -281,13 +303,14 @@ export default function HomePage() {
                   Run multi-city branches, 8-stage Kanban lead pipelines, site visit GPS check-ins, GST invoices, executive commissions, custom RBAC roles, and a dedicated Customer Portal from one premium workspace.
                 </Typography>
 
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2.5 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2.5, width: { xs: '100%', sm: 'auto' } }}>
                   <Button
                     component={RouterLink}
                     to="/register-company"
                     variant="contained"
                     size="large"
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 3,
                       borderRadius: 2.5,
                       background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
@@ -302,6 +325,7 @@ export default function HomePage() {
                     variant="outlined"
                     size="large"
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 2.75,
                       borderRadius: 2.5,
                       bgcolor: 'rgba(255,255,255,0.92)',
@@ -324,7 +348,7 @@ export default function HomePage() {
                   px: 2.75,
                   py: 2.25,
                   minWidth: { xs: '100%', sm: 245 },
-                  maxWidth: 280,
+                  maxWidth: { xs: '100%', sm: 280 },
                   border: '1px solid rgba(255,255,255,0.16)',
                   boxShadow: '0 14px 32px rgba(15, 23, 42, 0.28)',
                 }}
@@ -438,7 +462,7 @@ export default function HomePage() {
             <Grid size={{ xs: 12, lg: 4 }}>
               <Card variant="outlined" sx={{ height: '100%' }}>
                 <CardContent sx={{ p: { xs: 2.25, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 28, height: 28, borderRadius: 1.5, bgcolor: '#fff7ed', color: '#ea580c', display: 'grid', placeItems: 'center' }}>
                         <LocationOnIcon fontSize="small" />
@@ -450,8 +474,8 @@ export default function HomePage() {
                     <Chip size="small" label={`${ROLE_PILLS.length} Roles`} sx={{ bgcolor: '#fff7ed', color: '#ea580c', fontWeight: 700 }} />
                   </Stack>
 
-                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                    <Box sx={{ width: 135, flexShrink: 0 }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: 'center' }}>
+                    <Box sx={{ width: { xs: 115, sm: 135 }, flexShrink: 0 }}>
                       <svg viewBox="0 0 240 265" style={{ width: '100%', height: 'auto', display: 'block' }}>
                         <path
                           d="M 105 14 L 135 28 L 138 56 L 166 78 L 210 74 L 222 96 L 195 114 L 165 114 L 154 148 L 128 175 L 116 226 L 100 250 L 82 216 L 62 174 L 40 132 L 54 102 L 74 86 L 84 44 Z"
@@ -623,6 +647,8 @@ export default function HomePage() {
                 spacing={1}
                 sx={{
                   alignItems: 'center',
+                  alignSelf: { xs: 'flex-start', sm: 'auto' },
+                  flexWrap: 'wrap',
                   bgcolor: '#ffffff',
                   border: '1px solid #edf0f5',
                   borderRadius: 99,

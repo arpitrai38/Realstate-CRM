@@ -165,7 +165,7 @@ export default function SuperAdminSaaSPage() {
           <Grid size={{ xs: 12, md: 7 }}>
             <Card variant="outlined" sx={{ height: '100%' }}>
               <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5, gap: 1 }}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 1.5, gap: 1 }}>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>Active SaaS Plans</Typography>
                   <Button
                     size="small"
@@ -395,7 +395,7 @@ export default function SuperAdminSaaSPage() {
                     <TextField label="Platform Name" value={settings.platformName} onChange={(e) => setSettings((p) => ({ ...p, platformName: e.target.value }))} />
                     <TextField label="Support Email" value={settings.supportEmail} onChange={(e) => setSettings((p) => ({ ...p, supportEmail: e.target.value }))} />
                     <TextField label="Default Trial Days" type="number" value={settings.defaultTrialDays} onChange={(e) => setSettings((p) => ({ ...p, defaultTrialDays: Number(e.target.value) }))} />
-                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">Allow Public Company Signup</Typography>
                       <Switch checked={settings.allowPublicCompanySignup} onChange={(e) => setSettings((p) => ({ ...p, allowPublicCompanySignup: e.target.checked }))} />
                     </Stack>

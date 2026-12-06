@@ -17,7 +17,7 @@ import CameraAltIcon from '@mui/icons-material/CameraAlt'
 import DeleteIcon from '@mui/icons-material/Delete'
 import LockResetIcon from '@mui/icons-material/LockReset'
 import SaveIcon from '@mui/icons-material/Save'
-import { authApi } from '../api/client.js'
+import { authApi, resolveAssetUrl } from '../api/client.js'
 import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { getPasswordPolicyError } from '../utils/passwordPolicy.js'
@@ -199,7 +199,7 @@ export default function ProfilePage() {
             <CardContent sx={{ p: { xs: 2.5, sm: 3 }, textAlign: 'center' }}>
               <Stack spacing={2} sx={{ alignItems: 'center' }}>
                 <Avatar
-                  src={user?.avatarUrl || undefined}
+                  src={resolveAssetUrl(user?.avatarUrl) || undefined}
                   sx={{
                     width: 96,
                     height: 96,

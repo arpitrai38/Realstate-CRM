@@ -193,7 +193,7 @@ export default function RegisterCustomerPage() {
         >
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack spacing={2.5}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                 <Button
                   component={RouterLink}
                   to="/home"
@@ -210,6 +210,24 @@ export default function RegisterCustomerPage() {
                 >
                   Home
                 </Button>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', display: { xs: 'flex', md: 'none' } }}>
+                  <Box
+                    sx={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 1.75,
+                      display: 'grid',
+                      placeItems: 'center',
+                      background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+                      color: 'white',
+                    }}
+                  >
+                    <ApartmentIcon sx={{ fontSize: 15 }} />
+                  </Box>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                    EstateFlow Portal
+                  </Typography>
+                </Stack>
                 <Chip
                   size="small"
                   icon={<CheckCircleIcon sx={{ fontSize: 15, color: '#059669 !important' }} />}

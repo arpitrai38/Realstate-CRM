@@ -22,7 +22,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { ownersApi } from '../api/client.js'
+import { ownersApi, resolveAssetUrl } from '../api/client.js'
 import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
@@ -367,7 +367,7 @@ export default function OwnersPage() {
                   {details.owner.documents.map((doc, idx) => (
                     <Stack key={idx} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                       <Typography variant="caption">{doc.title} ({doc.category})</Typography>
-                      <Button size="small" href={doc.fileUrl} target="_blank">View</Button>
+                      <Button size="small" href={resolveAssetUrl(doc.fileUrl)} target="_blank">View</Button>
                     </Stack>
                   ))}
                 </Stack>

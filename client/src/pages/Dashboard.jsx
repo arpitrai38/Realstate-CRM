@@ -31,7 +31,7 @@ import PaymentsIcon from '@mui/icons-material/Payments'
 import PublicIcon from '@mui/icons-material/Public'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { bookingsApi, leadsApi, propertiesApi, reportsApi, superAdminApi } from '../api/client.js'
+import { bookingsApi, leadsApi, propertiesApi, reportsApi, resolveAssetUrl, superAdminApi } from '../api/client.js'
 import {
   HeroWelcomeBanner,
   IndiaSalesMapCard,
@@ -153,7 +153,7 @@ function SuperAdminExecutiveView({ user, saOverview, onEnterWorkspace, enteringI
         <Grid size={{ xs: 12, lg: 4 }}>
           <Card variant="outlined" sx={{ height: '100%' }}>
             <CardContent sx={{ p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.75, gap: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 1.75, gap: 1 }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   <Box sx={{ width: 28, height: 28, borderRadius: 1.5, bgcolor: '#fff7ed', color: '#ea580c', display: 'grid', placeItems: 'center' }}>
                     <BusinessIcon fontSize="small" />
@@ -531,7 +531,7 @@ export default function Dashboard() {
             <Grid size={{ xs: 12, lg: 4 }}>
               <Card variant="outlined" sx={{ height: '100%' }}>
                 <CardContent sx={{ p: { xs: 2, sm: 2.5 }, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.75, gap: 1 }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 1.75, gap: 1 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 28, height: 28, borderRadius: 1.5, bgcolor: '#fff7ed', color: '#ea580c', display: 'grid', placeItems: 'center' }}>
                         <LocationOnIcon fontSize="small" />
@@ -592,7 +592,7 @@ export default function Dashboard() {
             <Grid size={{ xs: 12, lg: 5 }}>
               <Card variant="outlined" sx={{ height: '100%' }}>
                 <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5, gap: 1 }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 1.5, gap: 1 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 28, height: 28, borderRadius: 1.5, bgcolor: '#fff7ed', color: '#ea580c', display: 'grid', placeItems: 'center' }}>
                         <LeaderboardIcon fontSize="small" />
@@ -656,7 +656,7 @@ export default function Dashboard() {
             <Grid size={{ xs: 12, md: 6, lg: 4 }}>
               <Card variant="outlined" sx={{ height: '100%' }}>
                 <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5, gap: 1 }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 1.5, gap: 1 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 28, height: 28, borderRadius: 1.5, bgcolor: '#fff7ed', color: '#ea580c', display: 'grid', placeItems: 'center' }}>
                         <HandshakeIcon fontSize="small" />
@@ -672,7 +672,7 @@ export default function Dashboard() {
                   <Stack spacing={1.25}>
                     {recentProperties.map((p) => (
                       <Stack key={p._id} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                        <Avatar variant="rounded" src={p.images?.[0] || undefined} sx={{ width: 42, height: 42, bgcolor: '#fff7ed', color: '#ea580c' }}>
+                        <Avatar variant="rounded" src={resolveAssetUrl(p.images?.[0]) || undefined} sx={{ width: 42, height: 42, bgcolor: '#fff7ed', color: '#ea580c' }}>
                           <ApartmentIcon fontSize="small" />
                         </Avatar>
                         <Box sx={{ minWidth: 0, flexGrow: 1 }}>

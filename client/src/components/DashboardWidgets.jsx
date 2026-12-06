@@ -99,11 +99,13 @@ export function HeroWelcomeBanner({
             label={nowStr}
             sx={{
               mt: 1.75,
+              maxWidth: '100%',
               bgcolor: 'rgba(255,255,255,0.88)',
               border: '1px solid #e2e8f0',
               color: '#334155',
               fontWeight: 600,
               backdropFilter: 'blur(6px)',
+              '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
             }}
           />
         </Box>
@@ -138,7 +140,7 @@ export function HeroWelcomeBanner({
               {growthLabel}
             </Typography>
           </Stack>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 1.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 1.5 }}>
             <Box>
               <Typography variant="h5" sx={{ fontWeight: 800, lineHeight: 1.1 }}>
                 {growthValue}
@@ -436,8 +438,8 @@ export function IndiaSalesMapCard({ cityStats = [] }) {
           </Stack>
         </Stack>
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexGrow: 1 }}>
-          <Box sx={{ flex: 1, minWidth: 120, maxWidth: 165 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: 'center', flexGrow: 1 }}>
+          <Box sx={{ flex: { sm: 1 }, width: { xs: 140, sm: 'auto' }, minWidth: { xs: 'auto', sm: 120 }, maxWidth: { xs: 150, sm: 165 }, mx: { xs: 'auto', sm: 0 } }}>
             <svg viewBox="0 0 240 265" style={{ width: '100%', height: 'auto', display: 'block' }}>
               <path
                 d="M 105 14 L 135 28 L 138 56 L 166 78 L 210 74 L 222 96 L 195 114 L 165 114 L 154 148 L 128 175 L 116 226 L 100 250 L 82 216 L 62 174 L 40 132 L 54 102 L 74 86 L 84 44 Z"
@@ -465,7 +467,7 @@ export function IndiaSalesMapCard({ cityStats = [] }) {
             </svg>
           </Box>
 
-          <Box sx={{ flex: 1, p: 1.5, borderRadius: 2.5, bgcolor: '#f8fafc', border: '1px solid #edf0f5', minWidth: 0 }}>
+          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' }, p: 1.5, borderRadius: 2.5, bgcolor: '#f8fafc', border: '1px solid #edf0f5', minWidth: 0 }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block' }}>
               Top City
             </Typography>

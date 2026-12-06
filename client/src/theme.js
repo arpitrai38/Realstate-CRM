@@ -134,6 +134,36 @@ const baseTheme = createTheme({
         },
       },
     },
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            padding: '14px 16px',
+            fontSize: '1.05rem',
+          },
+        }),
+      },
+    },
+    MuiDialogContent: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            padding: '12px 16px',
+          },
+        }),
+      },
+    },
+    MuiDialogActions: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            padding: '12px 16px',
+            flexWrap: 'wrap',
+            gap: 8,
+          },
+        }),
+      },
+    },
   },
 })
 

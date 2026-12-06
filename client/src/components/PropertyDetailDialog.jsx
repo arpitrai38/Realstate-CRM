@@ -16,7 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import VerifiedIcon from '@mui/icons-material/Verified'
-import { propertiesApi } from '../api/client.js'
+import { propertiesApi, resolveAssetUrl } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
 
 export default function PropertyDetailDialog({ property, open, onClose, onUpdated }) {
@@ -122,7 +122,7 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
                 <Grid size={{ xs: 6, sm: 4 }} key={idx}>
                   <Box
                     component="img"
-                    src={img}
+                    src={resolveAssetUrl(img)}
                     alt={`${property.title} ${idx + 1}`}
                     sx={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 2 }}
                   />
@@ -169,7 +169,7 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
                 </Button>
               )}
               {property.floorPlanUrl && (
-                <Button size="small" variant="outlined" href={property.floorPlanUrl} target="_blank">
+                <Button size="small" variant="outlined" href={resolveAssetUrl(property.floorPlanUrl)} target="_blank">
                   View Floor Plan
                 </Button>
               )}
@@ -280,7 +280,7 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
               {(property.documents || []).map((doc) => (
                 <Stack key={doc._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="body2">{doc.title} ({doc.category})</Typography>
-                  <Button size="small" href={doc.fileUrl} target="_blank">View</Button>
+                  <Button size="small" href={resolveAssetUrl(doc.fileUrl)} target="_blank">View</Button>
                 </Stack>
               ))}
               {(!property.documents || property.documents.length === 0) && (

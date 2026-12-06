@@ -38,13 +38,26 @@ import { setSocketIO } from './services/notificationService.js'
 import { verifyAccessToken } from './utils/tokenUtils.js'
 
 const app = express()
+app.set('trust proxy', 1)
 const httpServer = http.createServer(app)
 const PORT = Number(process.env.PORT) || 5000
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
+const RAW_CLIENT_URLS = process.env.CLIENT_URL || 'http://localhost:5173'
+const ALLOWED_ORIGINS = RAW_CLIENT_URLS.split(',')
+  .map((u) => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+
+function corsOriginValidator(origin, callback) {
+  if (!origin) return callback(null, true)
+  const normalized = origin.replace(/\/+$/, '')
+  if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(normalized)) {
+    return callback(null, true)
+  }
+  return callback(new Error(`Origin ${origin} not allowed by CORS`))
+}
 
 const io = new SocketIOServer(httpServer, {
   cors: {
-    origin: CLIENT_URL,
+    origin: corsOriginValidator,
     credentials: true,
   },
 })
@@ -76,7 +89,7 @@ app.use(
 )
 app.use(
   cors({
-    origin: CLIENT_URL,
+    origin: corsOriginValidator,
     credentials: true,
   }),
 )
@@ -90,6 +103,14 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many authentication requests, please try again later.' },
+})
+
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'estateflow-crm-server',
+    health: '/api/health',
+  })
 })
 
 app.get('/api/health', (req, res) => {

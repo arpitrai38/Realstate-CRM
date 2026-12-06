@@ -133,7 +133,7 @@ export default function SubscriptionsPage() {
                 }}
               >
                 <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>{plan.name}</Typography>
                     {isCurrent && <Chip size="small" color="primary" label="Current" />}
                   </Stack>

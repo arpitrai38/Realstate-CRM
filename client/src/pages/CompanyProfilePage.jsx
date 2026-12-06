@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { companyApi } from '../api/client.js'
+import { companyApi, resolveAssetUrl } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
 
 export default function CompanyProfilePage() {
@@ -124,7 +124,7 @@ export default function CompanyProfilePage() {
             <CardContent>
               <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 3 }}>
                 <Avatar
-                  src={data?.company?.logoUrl || undefined}
+                  src={resolveAssetUrl(data?.company?.logoUrl) || undefined}
                   sx={{ width: 64, height: 64, bgcolor: 'primary.main' }}
                 >
                   {data?.company?.name?.[0] || 'C'}
@@ -217,7 +217,7 @@ export default function CompanyProfilePage() {
           <Stack spacing={2.5}>
             <Card variant="outlined">
               <CardContent>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 2 }}>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Subscription Usage
                   </Typography>
@@ -297,7 +297,7 @@ export default function CompanyProfilePage() {
                         </Typography>
                       </Box>
                       <Stack direction="row" spacing={1}>
-                        <Button size="small" href={doc.fileUrl} target="_blank">
+                        <Button size="small" href={resolveAssetUrl(doc.fileUrl)} target="_blank">
                           View
                         </Button>
                         <Button

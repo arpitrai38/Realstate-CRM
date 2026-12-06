@@ -41,7 +41,7 @@ import VerifiedIcon from '@mui/icons-material/Verified'
 import VpnKeyIcon from '@mui/icons-material/VpnKey'
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import { useSearchParams } from 'react-router-dom'
-import { branchesApi, ownersApi, propertiesApi } from '../api/client.js'
+import { branchesApi, ownersApi, propertiesApi, resolveAssetUrl } from '../api/client.js'
 import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import PropertyDetailDialog from '../components/PropertyDetailDialog.jsx'
 import PropertyFormDialog from '../components/PropertyFormDialog.jsx'
@@ -358,7 +358,7 @@ export default function PropertiesPage() {
               <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 <Box sx={{ position: 'relative', height: 170, bgcolor: '#e2e8f0' }}>
                   {p.images?.[0] ? (
-                    <Box component="img" src={p.images[0]} alt={p.title} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <Box component="img" src={resolveAssetUrl(p.images[0])} alt={p.title} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <Box sx={{ height: '100%', display: 'grid', placeItems: 'center', color: '#94a3b8' }}>
                       <ApartmentIcon sx={{ fontSize: 48 }} />
@@ -550,7 +550,7 @@ export default function PropertiesPage() {
                         }}
                       >
                         {p.images?.[0] ? (
-                          <Box component="img" src={p.images[0]} alt={p.title} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <Box component="img" src={resolveAssetUrl(p.images[0])} alt={p.title} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           <ApartmentIcon color="action" />
                         )}

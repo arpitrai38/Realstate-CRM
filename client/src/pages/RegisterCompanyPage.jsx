@@ -27,6 +27,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/client.js'
 import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
+import { DOC_META, getDocumentNumberError } from '../utils/documentValidation.js'
 import { evaluatePasswordStrength, getPasswordPolicyError } from '../utils/passwordPolicy.js'
 
 const INITIAL_FORM = {
@@ -95,6 +96,18 @@ export default function RegisterCompanyPage() {
     setError('')
     setSuccess('')
 
+    const activeDocVal = form.verificationDocNumber || (form.verificationDocType === 'GST' ? form.gstNumber : '')
+    if (activeDocVal.trim()) {
+      const docErr = getDocumentNumberError(form.verificationDocType, activeDocVal)
+      if (docErr) {
+        setError(docErr)
+        return
+      }
+    } else if (!docFile) {
+      setError('Please enter a valid Business Document number or upload your verification file.')
+      return
+    }
+
     const pwError = getPasswordPolicyError(form.password, 'Admin password')
     if (pwError) {
       setError(pwError)
@@ -137,6 +150,16 @@ export default function RegisterCompanyPage() {
     e.preventDefault()
     setError('')
     setSuccess('')
+
+    const docErr = getDocumentNumberError(
+      pendingForm.verificationDocType,
+      pendingForm.verificationDocNumber,
+    )
+    if (docErr) {
+      setError(docErr)
+      return
+    }
+
     setSubmitting(true)
     try {
       const formData = new FormData()
@@ -155,7 +178,9 @@ export default function RegisterCompanyPage() {
   }
 
   const step1Done = Boolean(form.companyName.trim() && form.companyEmail.trim() && form.companyPhone.trim())
-  const step2Done = Boolean(form.verificationDocNumber.trim().length >= 5 || docFile)
+  const step2Done = Boolean(
+    (!getDocumentNumberError(form.verificationDocType, form.verificationDocNumber)) || docFile,
+  )
   const step3Done = Boolean(
     form.adminName.trim() &&
       (sameAsCompanyEmail ? form.companyEmail.trim() : form.adminEmail.trim()) &&
@@ -223,7 +248,7 @@ export default function RegisterCompanyPage() {
               </Stack>
             </Stack>
 
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
               <Button
                 size="small"
                 variant="outlined"
@@ -232,9 +257,9 @@ export default function RegisterCompanyPage() {
                   setSuccess('')
                   setMode((m) => (m === 'register' ? 'verify_pending' : 'register'))
                 }}
-                sx={{ borderRadius: 99, borderColor: '#cbd5e1', color: '#0f172a', fontWeight: 600 }}
+                sx={{ borderRadius: 99, borderColor: '#cbd5e1', color: '#0f172a', fontWeight: 600, whiteSpace: 'nowrap' }}
               >
-                {mode === 'register' ? 'Already Registered? Verify Docs' : 'New Company Registration'}
+                {mode === 'register' ? 'Verify Docs' : 'New Registration'}
               </Button>
               <Button
                 component={RouterLink}
@@ -244,6 +269,7 @@ export default function RegisterCompanyPage() {
                 sx={{
                   borderRadius: 99,
                   px: 2,
+                  whiteSpace: 'nowrap',
                   background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
                 }}
               >
@@ -257,7 +283,7 @@ export default function RegisterCompanyPage() {
       <Container maxWidth="xl" sx={{ pt: { xs: 2.5, md: 3.5 } }}>
         <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
           {/* Left Executive Architectural Onboarding Guide */}
-          <Grid size={{ xs: 12, md: 5 }}>
+          <Grid size={{ xs: 12, md: 5 }} sx={{ order: { xs: 2, md: 1 } }}>
             <Box
               sx={{
                 position: 'relative',
@@ -299,7 +325,7 @@ export default function RegisterCompanyPage() {
                     fontWeight: 700,
                   }}
                 />
-                <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1.18 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, fontSize: { xs: '1.5rem', sm: '1.85rem', md: '2.1rem' }, lineHeight: 1.18 }}>
                   Launch Your{' '}
                   <Box component="span" sx={{ color: '#fb923c' }}>
                     Real Estate Workspace
@@ -367,7 +393,7 @@ export default function RegisterCompanyPage() {
           </Grid>
 
           {/* Right Form Card */}
-          <Grid size={{ xs: 12, md: 7 }}>
+          <Grid size={{ xs: 12, md: 7 }} sx={{ order: { xs: 1, md: 2 } }}>
             <Card
               variant="outlined"
               sx={{
@@ -478,7 +504,8 @@ export default function RegisterCompanyPage() {
                                 size="small"
                                 fullWidth
                                 label="Document / Reg. Number"
-                                placeholder="e.g. 09AADCA4821L1Z8"
+                                placeholder={(DOC_META[form.verificationDocType] || DOC_META.GST).placeholder}
+                                helperText={(DOC_META[form.verificationDocType] || DOC_META.GST).hint}
                                 value={form.verificationDocNumber}
                                 onChange={handleChange('verificationDocNumber')}
                                 sx={{ bgcolor: '#ffffff' }}
@@ -642,8 +669,17 @@ export default function RegisterCompanyPage() {
                         <Grid size={{ xs: 12, sm: 4 }}>
                           <TextField
                             label="Document Number"
+                            required
                             fullWidth
-                            placeholder="e.g. 09AADCA4821L1Z8"
+                            placeholder={(DOC_META[pendingForm.verificationDocType] || DOC_META.GST).placeholder}
+                            helperText={(DOC_META[pendingForm.verificationDocType] || DOC_META.GST).hint}
+                            error={Boolean(
+                              pendingForm.verificationDocNumber &&
+                                getDocumentNumberError(
+                                  pendingForm.verificationDocType,
+                                  pendingForm.verificationDocNumber,
+                                ),
+                            )}
                             value={pendingForm.verificationDocNumber}
                             onChange={(e) => setPendingForm((p) => ({ ...p, verificationDocNumber: e.target.value }))}
                           />

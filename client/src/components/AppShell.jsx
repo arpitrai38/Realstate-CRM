@@ -21,6 +21,7 @@ import {
   Stack,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
 import AccessTimeIcon from '@mui/icons-material/AccessTime'
 import AccountCircleIcon from '@mui/icons-material/AccountCircle'
@@ -59,7 +60,7 @@ import StorefrontIcon from '@mui/icons-material/Storefront'
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { getStoredTokens, notificationsApi, superAdminApi } from '../api/client.js'
+import { getStoredTokens, notificationsApi, resolveAssetUrl, SOCKET_BASE_URL, superAdminApi } from '../api/client.js'
 import ExecutiveSearchField from './ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
@@ -78,7 +79,9 @@ const ROLE_LABELS = {
 export default function AppShell({ children }) {
   const { user, company, logout, hasPermission, isImpersonating, exitCompanyWorkspace } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [desktopOpen, setDesktopOpen] = useState(true)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   const [quickSearch, setQuickSearch] = useState('')
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -135,7 +138,7 @@ export default function AppShell({ children }) {
       })
       .catch(() => { })
 
-    const socket = io('/', {
+    const socket = io(SOCKET_BASE_URL, {
       auth: { token: tokens.accessToken },
       transports: ['websocket', 'polling'],
     })
@@ -615,14 +618,25 @@ export default function AppShell({ children }) {
     </Box>
   )
 
+  const activeDesktopWidth = desktopOpen ? DRAWER_WIDTH : 0
+
+  const handleToggleSidebar = () => {
+    if (isDesktop) {
+      setDesktopOpen((prev) => !prev)
+    } else {
+      setMobileOpen((prev) => !prev)
+    }
+  }
+
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar
         position="fixed"
         elevation={0}
         sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
+          width: { md: `calc(100% - ${activeDesktopWidth}px)` },
+          ml: { md: `${activeDesktopWidth}px` },
+          transition: 'width 225ms cubic-bezier(0.4, 0, 0.2, 1), margin-left 225ms cubic-bezier(0.4, 0, 0.2, 1)',
           borderBottom: '1px solid',
           borderColor: '#edf0f5',
           bgcolor: 'rgba(255,255,255,0.92)',
@@ -630,16 +644,57 @@ export default function AppShell({ children }) {
           color: 'text.primary',
         }}
       >
-        <Toolbar sx={{ gap: { xs: 1, sm: 2 }, minHeight: { xs: 60, sm: 64 } }}>
+        <Toolbar sx={{ gap: { xs: 1, sm: 1.75 }, minHeight: { xs: 60, sm: 64 } }}>
           <IconButton
-            color="inherit"
             edge="start"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            sx={{ display: { md: 'none' } }}
-            aria-label="Open navigation menu"
+            onClick={handleToggleSidebar}
+            title={isDesktop ? (desktopOpen ? 'Close sidebar' : 'Open sidebar') : 'Open navigation menu'}
+            aria-label="Toggle sidebar navigation"
+            sx={{
+              bgcolor: '#fff7ed',
+              border: '1px solid #fed7aa',
+              color: '#ea580c',
+              borderRadius: 2.25,
+              width: 38,
+              height: 38,
+              flexShrink: 0,
+              '&:hover': { bgcolor: '#ffedd5', borderColor: '#f97316' },
+            }}
           >
-            <MenuIcon />
+            <MenuIcon fontSize="small" />
           </IconButton>
+
+          {!desktopOpen && (
+            <Stack
+              direction="row"
+              spacing={1}
+              onClick={() => navigate('/')}
+              sx={{
+                display: { xs: 'none', md: 'flex' },
+                alignItems: 'center',
+                cursor: 'pointer',
+                mr: 0.5,
+                flexShrink: 0,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 2,
+                  display: 'grid',
+                  placeItems: 'center',
+                  background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+                  color: 'white',
+                }}
+              >
+                <ApartmentIcon sx={{ fontSize: 17 }} />
+              </Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                EstateFlow
+              </Typography>
+            </Stack>
+          )}
 
           <Box sx={{ minWidth: 0, flexGrow: 1, maxWidth: { xs: '60%', sm: 460 }, display: { xs: 'none', sm: 'block' } }}>
             <ExecutiveSearchField
@@ -731,7 +786,7 @@ export default function AppShell({ children }) {
               }}
             >
               <Avatar
-                src={user?.avatarUrl || undefined}
+                src={resolveAssetUrl(user?.avatarUrl) || undefined}
                 sx={{
                   width: 30,
                   height: 30,
@@ -813,7 +868,7 @@ export default function AppShell({ children }) {
               onClick={logout}
               title="Sign out"
               aria-label="Sign out"
-              sx={{ bgcolor: '#f8fafc', border: '1px solid #edf0f5' }}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, bgcolor: '#f8fafc', border: '1px solid #edf0f5' }}
             >
               <LogoutIcon fontSize="small" />
             </IconButton>
@@ -841,7 +896,7 @@ export default function AppShell({ children }) {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <Box sx={{ width: { xs: 'calc(100vw - 24px)', sm: 360 }, maxWidth: '100%', maxHeight: 420, display: 'flex', flexDirection: 'column' }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', p: 1.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, p: 1.5 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               Notifications ({unreadCount} unread)
             </Typography>
@@ -906,7 +961,14 @@ export default function AppShell({ children }) {
         </Box>
       </Popover>
 
-      <Box component="nav" sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
+      <Box
+        component="nav"
+        sx={{
+          width: { md: activeDesktopWidth },
+          flexShrink: { md: 0 },
+          transition: 'width 225ms cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+      >
         <Drawer
           variant="temporary"
           open={mobileOpen}
@@ -920,12 +982,12 @@ export default function AppShell({ children }) {
           {drawerContent}
         </Drawer>
         <Drawer
-          variant="permanent"
+          variant="persistent"
+          open={desktopOpen}
           sx={{
             display: { xs: 'none', md: 'block' },
             '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box', borderRightColor: '#edf0f5' },
           }}
-          open
         >
           {drawerContent}
         </Drawer>
@@ -938,7 +1000,8 @@ export default function AppShell({ children }) {
           minWidth: 0,
           maxWidth: '100%',
           p: { xs: 2, sm: 2.5, md: 3 },
-          width: { xs: '100%', md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { xs: '100%', md: `calc(100% - ${activeDesktopWidth}px)` },
+          transition: 'width 225ms cubic-bezier(0.4, 0, 0.2, 1)',
           mt: { xs: mobileSearchOpen ? 14 : 7.5, sm: 8 },
         }}
       >

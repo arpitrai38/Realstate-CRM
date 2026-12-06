@@ -10,6 +10,7 @@ import Lead from '../models/Lead.js'
 import Property from '../models/Property.js'
 import User from '../models/User.js'
 import { logAudit } from '../utils/auditLogger.js'
+import { ALLOWED_DOC_TYPES, getBusinessDocumentError, normalizeDocumentNumber } from '../utils/documentUtils.js'
 import { assertStrongPassword } from '../utils/passwordUtils.js'
 import { resolveEffectivePermissions } from '../utils/permissionUtils.js'
 import {
@@ -86,19 +87,20 @@ export async function registerCompany(req, res, next) {
 
     assertStrongPassword(res, password, 'Admin password')
 
-    const effectiveDocNumber = String(verificationDocNumber || gstNumber || '')
-      .trim()
-      .toUpperCase()
-    const allowedDocTypes = ['Registration', 'GST', 'PAN', 'RERA', 'Agreement', 'Other']
-    const docCategory = allowedDocTypes.includes(verificationDocType) ? verificationDocType : 'GST'
-
-    const hasValidDocNumber = /^[A-Z0-9/-]{5,30}$/.test(effectiveDocNumber)
+    const effectiveDocNumber = normalizeDocumentNumber(verificationDocNumber || gstNumber)
+    const docCategory = ALLOWED_DOC_TYPES.includes(verificationDocType) ? verificationDocType : 'GST'
+    const docError = effectiveDocNumber ? getBusinessDocumentError(docCategory, effectiveDocNumber) : null
     const hasUploadedDoc = Boolean(req.file)
 
-    if (!hasValidDocNumber && !hasUploadedDoc) {
+    if (docError) {
+      res.status(400)
+      throw new Error(docError)
+    }
+
+    if (!effectiveDocNumber && !hasUploadedDoc) {
       res.status(400)
       throw new Error(
-        'Please enter a valid Business Document / GST / RERA number (min 5 characters) or upload your verification document to activate your company immediately.',
+        'Please enter a valid Business Document / GST / RERA number or upload your verification document to activate your company immediately.',
       )
     }
 
@@ -758,6 +760,14 @@ export async function verifyPendingCompanyDocuments(req, res, next) {
       throw new Error('Admin email and password are required to verify documents')
     }
 
+    const docCategory = ALLOWED_DOC_TYPES.includes(verificationDocType) ? verificationDocType : 'GST'
+    const docNum = normalizeDocumentNumber(verificationDocNumber)
+    const docError = getBusinessDocumentError(docCategory, docNum)
+    if (docError) {
+      res.status(400)
+      throw new Error(docError)
+    }
+
     const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash')
     if (!user || !(await user.comparePassword(password))) {
       res.status(401)
@@ -775,16 +785,31 @@ export async function verifyPendingCompanyDocuments(req, res, next) {
       throw new Error(`Company is ${company.status} and cannot be self-verified`)
     }
 
-    const docNum = String(verificationDocNumber || company.gstNumber || '').trim().toUpperCase()
-    const hasValidDocNumber = /^[A-Z0-9/-]{5,30}$/.test(docNum)
-    const hasUploadedDoc = Boolean(req.file)
-    if (!hasValidDocNumber && !hasUploadedDoc) {
-      res.status(400)
-      throw new Error('Provide a valid document number (min 5 characters) or upload a document file')
+    if (company.status === 'approved' && company.verification?.isVerified) {
+      res.status(409)
+      throw new Error('This company workspace is already verified and active. Please sign in directly.')
     }
 
-    const allowedDocTypes = ['Registration', 'GST', 'PAN', 'RERA', 'Agreement', 'Other']
-    const docCategory = allowedDocTypes.includes(verificationDocType) ? verificationDocType : 'GST'
+    if (
+      docCategory === 'GST' &&
+      company.gstNumber &&
+      normalizeDocumentNumber(company.gstNumber) !== docNum
+    ) {
+      res.status(400)
+      throw new Error('Entered GSTIN does not match the GST number registered for this company.')
+    }
+
+    if (
+      company.verification?.documentNumber &&
+      company.verification.documentNumber !== 'FILE-VERIFIED' &&
+      company.verification.documentType === docCategory &&
+      normalizeDocumentNumber(company.verification.documentNumber) !== docNum
+    ) {
+      res.status(400)
+      throw new Error('Entered document number does not match the company document record.')
+    }
+
+    const hasUploadedDoc = Boolean(req.file)
     const now = new Date()
 
     if (hasUploadedDoc) {
@@ -796,7 +821,7 @@ export async function verifyPendingCompanyDocuments(req, res, next) {
         uploadedAt: now,
       })
     }
-    if (docCategory === 'GST' && docNum && !company.gstNumber) {
+    if (docCategory === 'GST' && !company.gstNumber) {
       company.gstNumber = docNum
     }
     company.status = 'approved'
@@ -806,7 +831,7 @@ export async function verifyPendingCompanyDocuments(req, res, next) {
       isVerified: true,
       method: 'self_document',
       documentType: docCategory,
-      documentNumber: docNum || 'FILE-VERIFIED',
+      documentNumber: docNum,
       verifiedAt: now,
     }
     await company.save()

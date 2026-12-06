@@ -167,7 +167,7 @@ export default function AiAssistantPage() {
                 <Grid container spacing={2.5}>
                   <Grid size={{ xs: 12, md: 5 }}>
                     <Box sx={{ p: 2.5, borderRadius: 2.5, bgcolor: 'background.default' }}>
-                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
                         <Typography variant="h6" sx={{ fontWeight: 700 }}>
                           AI Score: {insights.intelligence.leadScore}/100
                         </Typography>

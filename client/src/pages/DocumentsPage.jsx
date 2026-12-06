@@ -21,7 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { documentsApi } from '../api/client.js'
+import { documentsApi, resolveAssetUrl } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
 
 const DOC_STATUS_COLOR = {
@@ -172,7 +172,7 @@ export default function DocumentsPage() {
                   </TableCell>
                   <TableCell align="right">
                     <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
-                      <Button size="small" href={doc.fileUrl} target="_blank">Download</Button>
+                      <Button size="small" href={resolveAssetUrl(doc.fileUrl)} target="_blank">Download</Button>
                       <Button component="label" size="small">
                         New Ver
                         <input

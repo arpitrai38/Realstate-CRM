@@ -31,7 +31,7 @@ import SendIcon from '@mui/icons-material/Send'
 import SquareFootIcon from '@mui/icons-material/SquareFoot'
 import VerifiedIcon from '@mui/icons-material/Verified'
 import { useSearchParams } from 'react-router-dom'
-import { portalApi } from '../api/client.js'
+import { portalApi, resolveAssetUrl } from '../api/client.js'
 import { HeroWelcomeBanner, SparklineKpiCard } from '../components/DashboardWidgets.jsx'
 import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
@@ -309,7 +309,9 @@ export default function CustomerPortalPage() {
           <Grid container spacing={2.5}>
             {displayedProperties.map((p, idx) => {
               const isFav = favourites.includes(p._id)
-              const coverImg = p.images?.[0] || (idx % 2 === 0 ? '/images/hero-villa.jpg' : '/images/promo-tower.jpg')
+              const coverImg =
+                resolveAssetUrl(p.images?.[0]) ||
+                (idx % 2 === 0 ? '/images/hero-villa.jpg' : '/images/promo-tower.jpg')
               return (
                 <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={p._id}>
                   <Card

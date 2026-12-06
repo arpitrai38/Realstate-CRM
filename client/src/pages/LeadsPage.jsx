@@ -430,7 +430,7 @@ export default function LeadsPage() {
                         size="small"
                         value={lead.status}
                         onChange={(e) => handleStageChange(lead._id, e.target.value)}
-                        sx={{ minWidth: 145 }}
+                        sx={{ minWidth: { xs: 130, sm: 145 } }}
                       >
                         {PIPELINE_STAGES.map((s) => (
                           <MenuItem key={s} value={s}>{s}</MenuItem>

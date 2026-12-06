@@ -136,7 +136,7 @@ export default function BranchesPage() {
 
       <Card variant="outlined">
         <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 Branches & Offices
@@ -170,7 +170,7 @@ export default function BranchesPage() {
               <Card variant="outlined">
                 <CardContent>
                   <Stack spacing={1.5}>
-                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1 }}>
                       <Box>
                         <Typography variant="h6" sx={{ fontWeight: 600 }}>
                           {branch.name} {branch.code ? `(${branch.code})` : ''}
