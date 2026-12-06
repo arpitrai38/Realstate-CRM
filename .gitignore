@@ -21,6 +21,8 @@ server/uploads/*
 .env.*
 !.env.example
 *.local
+*.local.md
+README.md
 *.pem
 *.key
 *.secret
