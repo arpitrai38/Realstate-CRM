@@ -55,7 +55,7 @@ export default function FinancePage() {
     bookingId: '',
     paymentType: 'Installment',
     paymentMethod: 'UPI',
-    amount: 100000,
+    amount: '',
     gstRate: 5,
     referenceNumber: '',
     notes: '',
@@ -65,7 +65,7 @@ export default function FinancePage() {
   const [expForm, setExpForm] = useState({
     title: '',
     category: 'Operations',
-    amount: 5000,
+    amount: '',
     paymentMethod: 'Bank Transfer',
   })
 
@@ -145,7 +145,7 @@ export default function FinancePage() {
         amount: Number(expForm.amount),
       })
       setOpenExp(false)
-      setExpForm({ title: '', category: 'Operations', amount: 5000, paymentMethod: 'Bank Transfer' })
+      setExpForm({ title: '', category: 'Operations', amount: '', paymentMethod: 'Bank Transfer' })
       setSuccess('Expense added.')
       await loadAll()
     } catch (err) {
@@ -168,16 +168,13 @@ export default function FinancePage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Payments, GST Invoices & Finance
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Track installments, verify receipts, inspect customer ledgers, manage expenses, and calculate EMI.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           {hasPermission('payments', 'create') && (
             <>
               <Button variant="outlined" onClick={() => setOpenExp(true)}>
@@ -202,12 +199,12 @@ export default function FinancePage() {
           { label: 'Net Revenue', value: `₹${Number(summary.netRevenue).toLocaleString('en-IN')}` },
         ].map((kpi) => (
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
-            <Card variant="outlined">
-              <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+            <Card variant="outlined" sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 1.75, sm: 2.1 } }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                   {kpi.label}
                 </Typography>
-                <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography sx={{ mt: 0.5, fontSize: { xs: '1.15rem', sm: '1.35rem' }, fontWeight: 800, lineHeight: 1.2 }}>
                   {kpi.value}
                 </Typography>
               </CardContent>
@@ -216,7 +213,7 @@ export default function FinancePage() {
         ))}
       </Grid>
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         <Tab label="Payments & GST Invoices" />
         <Tab label="Customer Ledger" />
         <Tab label="Expenses" />
@@ -241,19 +238,19 @@ export default function FinancePage() {
                 {payments.map((p) => (
                   <TableRow key={p._id} hover>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={700}>{p.paymentCode}</Typography>
-                      <Typography variant="caption" color="text.secondary">{p.invoiceNumber || 'Pending Invoice'}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>{p.paymentCode}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{p.invoiceNumber || 'Pending Invoice'}</Typography>
                     </TableCell>
                     <TableCell>
                       {p.customerId?.name || '—'}
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                         {p.bookingId?.bookingCode || '—'}
                       </Typography>
                     </TableCell>
                     <TableCell>{p.paymentType} · {p.paymentMethod}</TableCell>
                     <TableCell>
                       ₹{Number(p.totalWithGst).toLocaleString('en-IN')}
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                         Base ₹{Number(p.amount).toLocaleString('en-IN')} + {p.gstRate}% GST
                       </Typography>
                     </TableCell>
@@ -261,12 +258,16 @@ export default function FinancePage() {
                       <Chip size="small" label={p.status} color={PAYMENT_STATUS_COLOR[p.status] || 'default'} />
                     </TableCell>
                     <TableCell align="right">
-                      <Stack direction="row" spacing={1} justifyContent="flex-end">
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
                         <Button
                           size="small"
                           onClick={async () => {
-                            const inv = await financeApi.getInvoice(p._id)
-                            setInvoiceData(inv)
+                            try {
+                              const inv = await financeApi.getInvoice(p._id)
+                              setInvoiceData(inv)
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Invoice
@@ -278,9 +279,13 @@ export default function FinancePage() {
                               color="success"
                               variant="contained"
                               onClick={async () => {
-                                await financeApi.verifyPayment(p._id, 'Verified')
-                                setSuccess('Payment verified & GST invoice issued.')
-                                await loadAll()
+                                try {
+                                  await financeApi.verifyPayment(p._id, 'Verified')
+                                  setSuccess('Payment verified & GST invoice issued.')
+                                  await loadAll()
+                                } catch (err) {
+                                  setError(err.message)
+                                }
                               }}
                             >
                               Verify
@@ -289,8 +294,13 @@ export default function FinancePage() {
                               size="small"
                               color="error"
                               onClick={async () => {
-                                await financeApi.verifyPayment(p._id, 'Rejected')
-                                await loadAll()
+                                try {
+                                  await financeApi.verifyPayment(p._id, 'Rejected')
+                                  setSuccess('Payment marked Rejected.')
+                                  await loadAll()
+                                } catch (err) {
+                                  setError(err.message)
+                                }
                               }}
                             >
                               Reject
@@ -304,7 +314,7 @@ export default function FinancePage() {
                 {payments.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                      <Typography variant="body2" color="text.secondary">No payments recorded yet.</Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>No payments recorded yet.</Typography>
                     </TableCell>
                   </TableRow>
                 )}
@@ -334,48 +344,50 @@ export default function FinancePage() {
               <CardContent>
                 <Stack spacing={2}>
                   <Grid container spacing={2}>
-                    <Grid size={{ xs: 4 }}>
-                      <Typography variant="caption" color="text.secondary">Contract Value</Typography>
-                      <Typography variant="h6" fontWeight={700}>
+                    <Grid size={{ xs: 12, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Contract Value</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
                         ₹{Number(ledger.summary.totalContractValue).toLocaleString('en-IN')}
                       </Typography>
                     </Grid>
-                    <Grid size={{ xs: 4 }}>
-                      <Typography variant="caption" color="text.secondary">Verified Paid</Typography>
-                      <Typography variant="h6" fontWeight={700} color="success.main">
+                    <Grid size={{ xs: 12, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Verified Paid</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: 'success.main' }}>
                         ₹{Number(ledger.summary.totalVerifiedPaid).toLocaleString('en-IN')}
                       </Typography>
                     </Grid>
-                    <Grid size={{ xs: 4 }}>
-                      <Typography variant="caption" color="text.secondary">Outstanding Balance</Typography>
-                      <Typography variant="h6" fontWeight={700} color="error.main">
+                    <Grid size={{ xs: 12, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Outstanding Balance</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: 'error.main' }}>
                         ₹{Number(ledger.summary.outstandingBalance).toLocaleString('en-IN')}
                       </Typography>
                     </Grid>
                   </Grid>
                   <Divider />
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Payment</TableCell>
-                        <TableCell>Booking</TableCell>
-                        <TableCell>Method</TableCell>
-                        <TableCell>Amount</TableCell>
-                        <TableCell>Status</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {ledger.payments.map((p) => (
-                        <TableRow key={p._id}>
-                          <TableCell>{p.paymentCode} ({p.paymentType})</TableCell>
-                          <TableCell>{p.bookingId?.bookingCode}</TableCell>
-                          <TableCell>{p.paymentMethod}</TableCell>
-                          <TableCell>₹{Number(p.totalWithGst).toLocaleString('en-IN')}</TableCell>
-                          <TableCell><Chip size="small" label={p.status} /></TableCell>
+                  <Box sx={{ overflowX: 'auto' }}>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Payment</TableCell>
+                          <TableCell>Booking</TableCell>
+                          <TableCell>Method</TableCell>
+                          <TableCell>Amount</TableCell>
+                          <TableCell>Status</TableCell>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHead>
+                      <TableBody>
+                        {ledger.payments.map((p) => (
+                          <TableRow key={p._id}>
+                            <TableCell>{p.paymentCode} ({p.paymentType})</TableCell>
+                            <TableCell>{p.bookingId?.bookingCode}</TableCell>
+                            <TableCell>{p.paymentMethod}</TableCell>
+                            <TableCell>₹{Number(p.totalWithGst).toLocaleString('en-IN')}</TableCell>
+                            <TableCell><Chip size="small" label={p.status} /></TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Box>
                 </Stack>
               </CardContent>
             </Card>
@@ -388,31 +400,51 @@ export default function FinancePage() {
           <CardContent sx={{ p: 0, overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
-                <TableRow>
-                  <TableCell>Title</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell>Method</TableCell>
-                  <TableCell>Amount</TableCell>
-                  <TableCell>Date</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {expenses.map((exp) => (
-                  <TableRow key={exp._id}>
-                    <TableCell>{exp.title}</TableCell>
-                    <TableCell>{exp.category}</TableCell>
-                    <TableCell>{exp.paymentMethod}</TableCell>
-                    <TableCell>₹{Number(exp.amount).toLocaleString('en-IN')}</TableCell>
-                    <TableCell>{new Date(exp.expenseDate).toLocaleDateString()}</TableCell>
-                  </TableRow>
-                ))}
-                {expenses.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
-                      <Typography variant="body2" color="text.secondary">No expenses recorded yet.</Typography>
-                    </TableCell>
+                    <TableCell>Title</TableCell>
+                    <TableCell>Category</TableCell>
+                    <TableCell>Method</TableCell>
+                    <TableCell>Amount</TableCell>
+                    <TableCell>Date</TableCell>
+                    <TableCell align="right">Actions</TableCell>
                   </TableRow>
-                )}
+                </TableHead>
+                <TableBody>
+                  {expenses.map((exp) => (
+                    <TableRow key={exp._id}>
+                      <TableCell>{exp.title}</TableCell>
+                      <TableCell>{exp.category}</TableCell>
+                      <TableCell>{exp.paymentMethod}</TableCell>
+                      <TableCell>₹{Number(exp.amount).toLocaleString('en-IN')}</TableCell>
+                      <TableCell>{new Date(exp.expenseDate).toLocaleDateString()}</TableCell>
+                      <TableCell align="right">
+                        {hasPermission('payments', 'delete') && (
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={async () => {
+                              try {
+                                await financeApi.deleteExpense(exp._id)
+                                setSuccess('Expense deleted.')
+                                await loadAll()
+                              } catch (err) {
+                                setError(err.message)
+                              }
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {expenses.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>No expenses recorded yet.</Typography>
+                      </TableCell>
+                    </TableRow>
+                  )}
               </TableBody>
             </Table>
           </CardContent>
@@ -426,19 +458,19 @@ export default function FinancePage() {
               <Grid size={{ xs: 12, md: 6 }}>
                 <Stack spacing={3}>
                   <Box>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Loan Amount: ₹{emiLoan.toLocaleString('en-IN')}
                     </Typography>
                     <Slider min={500000} max={50000000} step={100000} value={emiLoan} onChange={(_, v) => setEmiLoan(v)} />
                   </Box>
                   <Box>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Interest Rate: {emiRate}% p.a.
                     </Typography>
                     <Slider min={5} max={16} step={0.1} value={emiRate} onChange={(_, v) => setEmiRate(v)} />
                   </Box>
                   <Box>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Loan Tenure: {emiYears} Years
                     </Typography>
                     <Slider min={1} max={30} step={1} value={emiYears} onChange={(_, v) => setEmiYears(v)} />
@@ -447,14 +479,14 @@ export default function FinancePage() {
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
                 <Stack spacing={2} sx={{ p: 3, borderRadius: 3, bgcolor: 'background.default' }}>
-                  <Typography variant="caption" color="text.secondary">Estimated Monthly EMI</Typography>
-                  <Typography variant="h4" color="primary.main" fontWeight={800}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Estimated Monthly EMI</Typography>
+                  <Typography variant="h4" sx={{ color: 'primary.main', fontWeight: 800 }}>
                     ₹{monthlyEmi.toLocaleString('en-IN')} / mo
                   </Typography>
                   <Divider />
                   <Typography variant="body2">Principal: ₹{emiLoan.toLocaleString('en-IN')}</Typography>
                   <Typography variant="body2">Total Interest: ₹{totalInterestEmi.toLocaleString('en-IN')}</Typography>
-                  <Typography variant="body2" fontWeight={700}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     Total Payable ({months} months): ₹{totalPayableEmi.toLocaleString('en-IN')}
                   </Typography>
                 </Stack>
@@ -522,8 +554,8 @@ export default function FinancePage() {
         <DialogContent dividers>
           {invoiceData && (
             <Stack spacing={1.25}>
-              <Typography variant="h6" fontWeight={700}>{invoiceData.company?.name}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>{invoiceData.company?.name}</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 GSTIN: {invoiceData.company?.gstNumber || 'N/A'} · Invoice: {invoiceData.invoiceNumber}
               </Typography>
               <Divider />
@@ -531,7 +563,7 @@ export default function FinancePage() {
               <Typography variant="body2">Property: {invoiceData.payment.propertyId?.title}</Typography>
               <Typography variant="body2">Base Amount: ₹{Number(invoiceData.payment.amount).toLocaleString('en-IN')}</Typography>
               <Typography variant="body2">CGST + SGST ({invoiceData.payment.gstRate}%): ₹{Number(invoiceData.payment.gstAmount).toLocaleString('en-IN')}</Typography>
-              <Typography variant="h6" color="primary.main">
+              <Typography variant="h6" sx={{ color: 'primary.main' }}>
                 Total: ₹{Number(invoiceData.payment.totalWithGst).toLocaleString('en-IN')}
               </Typography>
             </Stack>

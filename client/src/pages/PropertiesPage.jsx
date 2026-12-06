@@ -98,6 +98,15 @@ export default function PropertiesPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+  useEffect(() => {
+    const q = searchParams.get('search')
+    if (q !== null) {
+      const timer = setTimeout(() => setFilters((p) => ({ ...p, search: q })), 0)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [searchParams])
+
   const loadAll = useCallback(async () => {
     try {
       setError('')
@@ -195,21 +204,18 @@ export default function PropertiesPage() {
   const activeMapQuery = mapActiveProperty
     ? mapActiveProperty.latitude != null && mapActiveProperty.longitude != null
       ? `${mapActiveProperty.latitude},${mapActiveProperty.longitude}`
-      : `${mapActiveProperty.location} ${mapActiveProperty.city}`
-    : 'Lucknow, India'
+      : `${mapActiveProperty.location} ${mapActiveProperty.city}`.trim()
+    : ''
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Manage Properties
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Inventory, floor plans, price history, owner mapping, and side-by-side comparison.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5} alignItems="center">
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           {compareIds.length >= 2 && (
             <Button variant="outlined" startIcon={<CompareArrowsIcon />} onClick={openCompare}>
               Compare ({compareIds.length})
@@ -236,28 +242,31 @@ export default function PropertiesPage() {
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
             <Box
               sx={{
-                p: 2.5,
-                borderRadius: 3.5,
+                p: { xs: 1.75, sm: 2.1 },
+                borderRadius: 3,
                 background: kpi.gradient,
                 color: 'white',
                 boxShadow: '0 8px 20px rgba(37, 99, 235, 0.14)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: 1,
+                height: '100%',
               }}
             >
-              <Box>
-                <Typography variant="caption" sx={{ opacity: 0.9, fontWeight: 600 }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" sx={{ display: 'block', opacity: 0.9, fontWeight: 600 }}>
                   {kpi.label}
                 </Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography sx={{ mt: 0.5, fontSize: { xs: '1.35rem', sm: '1.55rem' }, fontWeight: 800, lineHeight: 1.2 }}>
                   {kpi.value}
                 </Typography>
               </Box>
               <Box
                 sx={{
-                  width: 44,
-                  height: 44,
+                  width: { xs: 36, sm: 44 },
+                  height: { xs: 36, sm: 44 },
+                  flexShrink: 0,
                   borderRadius: '50%',
                   bgcolor: 'rgba(255,255,255,0.22)',
                   display: 'grid',
@@ -273,13 +282,13 @@ export default function PropertiesPage() {
 
       <Card variant="outlined">
         <CardContent>
-          <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} alignItems={{ lg: 'center' }}>
+          <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ alignItems: { lg: 'center' } }}>
             <TextField
               size="small"
               label="Search title, ID, city..."
               value={filters.search}
               onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
-              sx={{ flexGrow: 1, minWidth: 200 }}
+              sx={{ flexGrow: 1, minWidth: { xs: '100%', lg: 200 } }}
             />
             <TextField
               select
@@ -287,7 +296,7 @@ export default function PropertiesPage() {
               label="Category"
               value={filters.category}
               onChange={(e) => setFilters((p) => ({ ...p, category: e.target.value }))}
-              sx={{ minWidth: 135 }}
+              sx={{ minWidth: { xs: '100%', lg: 135 } }}
             >
               <MenuItem value="">All</MenuItem>
               {['Residential', 'Commercial', 'Industrial'].map((c) => (
@@ -300,7 +309,7 @@ export default function PropertiesPage() {
               label="Transaction"
               value={filters.transactionType}
               onChange={(e) => setFilters((p) => ({ ...p, transactionType: e.target.value }))}
-              sx={{ minWidth: 130 }}
+              sx={{ minWidth: { xs: '100%', lg: 130 } }}
             >
               <MenuItem value="">All</MenuItem>
               {['Sell', 'Buy', 'Rent'].map((t) => (
@@ -313,7 +322,7 @@ export default function PropertiesPage() {
               label="Status"
               value={filters.status}
               onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value }))}
-              sx={{ minWidth: 130 }}
+              sx={{ minWidth: { xs: '100%', lg: 130 } }}
             >
               <MenuItem value="">All Active</MenuItem>
               {['Available', 'Reserved', 'Sold', 'Rented'].map((s) => (
@@ -325,6 +334,7 @@ export default function PropertiesPage() {
               exclusive
               value={viewMode}
               onChange={(_, val) => val && setViewMode(val)}
+              sx={{ alignSelf: { xs: 'flex-start', lg: 'auto' } }}
             >
               <ToggleButton value="grid" title="Cards Grid">
                 <GridViewIcon fontSize="small" />
@@ -371,41 +381,41 @@ export default function PropertiesPage() {
                 </Box>
 
                 <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="h6" color="primary.main" fontWeight={800}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 800 }}>
                       {formatPriceShort(p.price)}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {p.propertyCode}
                     </Typography>
                   </Stack>
 
-                  <Stack direction="row" spacing={0.5} alignItems="center">
-                    <Typography variant="subtitle1" fontWeight={700} noWrap>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }} noWrap>
                       {p.title}
                     </Typography>
                     {p.verificationStatus === 'verified' && <VerifiedIcon color="primary" fontSize="small" />}
                   </Stack>
 
-                  <Typography variant="body2" color="text.secondary" noWrap>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
                     {p.location}{p.city ? `, ${p.city}` : ''}
                   </Typography>
 
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {p.bhk} BHK · {p.bathrooms} Bath · {p.superBuiltUpArea || p.areaSqFt || 0} sqft · {p.transactionType}
                   </Typography>
 
                   <Box sx={{ mt: 0.5 }}>
-                    <Stack direction="row" justifyContent="space-between" mb={0.25}>
-                      <Typography variant="caption" color="text.secondary">Completeness</Typography>
-                      <Typography variant="caption" fontWeight={700}>{getCompleteness(p)}%</Typography>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.25 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Completeness</Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 700 }}>{getCompleteness(p)}%</Typography>
                     </Stack>
                     <LinearProgress variant="determinate" value={getCompleteness(p)} sx={{ height: 5, borderRadius: 99 }} />
                   </Box>
 
                   <Box sx={{ flexGrow: 1 }} />
 
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" pt={1}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', pt: 1 }}>
                     <Checkbox
                       size="small"
                       checked={compareIds.includes(p._id)}
@@ -432,8 +442,13 @@ export default function PropertiesPage() {
                           size="small"
                           color="error"
                           onClick={async () => {
-                            await propertiesApi.remove(p._id, true)
-                            await loadAll()
+                            try {
+                              await propertiesApi.remove(p._id, true)
+                              setSuccess('Property archived.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                           title="Archive"
                         >
@@ -472,8 +487,8 @@ export default function PropertiesPage() {
                       <Checkbox size="small" checked={compareIds.includes(p._id)} onChange={() => toggleCompare(p._id)} />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={600}>{p.title}</Typography>
-                      <Typography variant="caption" color="text.secondary">{p.propertyCode}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.title}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{p.propertyCode}</Typography>
                     </TableCell>
                     <TableCell>{p.propertyType} ({p.transactionType})</TableCell>
                     <TableCell>{p.location}{p.city ? `, ${p.city}` : ''}</TableCell>
@@ -520,7 +535,7 @@ export default function PropertiesPage() {
                   }}
                 >
                   <CardContent sx={{ p: 2 }}>
-                    <Stack direction="row" spacing={2} alignItems="center">
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
                       <Box
                         sx={{
                           width: 96,
@@ -540,16 +555,16 @@ export default function PropertiesPage() {
                         )}
                       </Box>
                       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                        <Stack direction="row" justifyContent="space-between">
-                          <Typography variant="subtitle1" fontWeight={700} color="primary.main">
+                        <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
                             {formatPriceShort(p.price)}
                           </Typography>
                           <Chip size="small" label={p.status} color={STATUS_COLOR[p.status] || 'default'} />
                         </Stack>
-                        <Typography variant="body2" fontWeight={600} noWrap>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                           {p.title}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" noWrap display="block">
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
                           {p.location} · {p.bhk} BHK · {p.superBuiltUpArea || p.areaSqFt || 0} sqft
                         </Typography>
                       </Box>
@@ -561,9 +576,9 @@ export default function PropertiesPage() {
           </Grid>
 
           <Grid size={{ xs: 12, md: 6 }}>
-            <Card variant="outlined" sx={{ height: 560, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <Card variant="outlined" sx={{ height: { xs: 360, md: 560 }, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <Box sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" fontWeight={700} mb={1}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
                   {mapActiveProperty ? `${mapActiveProperty.title} (${formatPriceShort(mapActiveProperty.price)})` : 'Property Map Preview'}
                 </Typography>
                 <Stack direction="row" spacing={0.75} sx={{ overflowX: 'auto', pb: 0.5 }}>
@@ -579,13 +594,21 @@ export default function PropertiesPage() {
                   ))}
                 </Stack>
               </Box>
-              <Box
-                component="iframe"
-                title="Property Location Map"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(activeMapQuery)}&z=14&output=embed`}
-                sx={{ border: 0, width: '100%', flexGrow: 1 }}
-                loading="lazy"
-              />
+              {activeMapQuery ? (
+                <Box
+                  component="iframe"
+                  title="Property Location Map"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(activeMapQuery)}&z=14&output=embed`}
+                  sx={{ border: 0, width: '100%', flexGrow: 1 }}
+                  loading="lazy"
+                />
+              ) : (
+                <Box sx={{ flexGrow: 1, display: 'grid', placeItems: 'center', p: 3, textAlign: 'center' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    Select a property from the list to preview its location on Google Maps.
+                  </Typography>
+                </Box>
+              )}
             </Card>
           </Grid>
         </Grid>

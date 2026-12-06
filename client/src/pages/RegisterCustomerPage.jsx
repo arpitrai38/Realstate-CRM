@@ -52,15 +52,15 @@ export default function RegisterCustomerPage() {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2 }}>
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: { xs: 1.5, sm: 2 } }}>
       <Container maxWidth="xs">
         <Card variant="outlined">
-          <CardContent sx={{ p: 4 }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack spacing={2}>
-              <Typography variant="h5" fontWeight={700}>
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
                 Customer Portal Sign Up
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 Browse properties, save favourites, schedule site visits, and track bookings.
               </Typography>
               {error && <Alert severity="error">{error}</Alert>}
@@ -92,9 +92,14 @@ export default function RegisterCustomerPage() {
                 </Stack>
               </Box>
 
-              <Link component={RouterLink} to="/login" variant="body2">
-                Already have an account? Sign In
-              </Link>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }} useFlexGap>
+                <Link component={RouterLink} to="/home" variant="body2">
+                  ← Home
+                </Link>
+                <Link component={RouterLink} to="/login" variant="body2">
+                  Already have an account? Sign In
+                </Link>
+              </Stack>
             </Stack>
           </CardContent>
         </Card>

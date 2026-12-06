@@ -114,13 +114,19 @@ export default function BookingsPage() {
 
   const handleNegotiate = async (e) => {
     e.preventDefault()
-    await bookingsApi.addNegotiation(negotiationDialog.booking._id, {
-      offeredPrice: Number(negotiationDialog.offeredPrice),
-      note: negotiationDialog.note,
-    })
-    setNegotiationDialog({ open: false, booking: null, offeredPrice: '', note: '' })
-    setSuccess('Negotiation recorded.')
-    await loadAll()
+    setError('')
+    setSuccess('')
+    try {
+      await bookingsApi.addNegotiation(negotiationDialog.booking._id, {
+        offeredPrice: Number(negotiationDialog.offeredPrice),
+        note: negotiationDialog.note,
+      })
+      setNegotiationDialog({ open: false, booking: null, offeredPrice: '', note: '' })
+      setSuccess('Negotiation recorded.')
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const finalPayablePreview = Math.max(
@@ -130,13 +136,10 @@ export default function BookingsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Bookings & Deal Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Reserve properties, track negotiations, approve bookings, and generate receipts & agreements.
           </Typography>
         </Box>
         {hasPermission('bookings', 'create') && (
@@ -159,10 +162,10 @@ export default function BookingsPage() {
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {kpi.label}
                 </Typography>
-                <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5 }}>
                   {kpi.value}
                 </Typography>
               </CardContent>
@@ -188,14 +191,14 @@ export default function BookingsPage() {
               {bookings.map((b) => (
                 <TableRow key={b._id} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={700}>{b.bookingCode}</Typography>
-                    <Typography variant="caption" color="text.secondary">{b.receiptNumber || 'Draft'}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>{b.bookingCode}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>{b.receiptNumber || 'Draft'}</Typography>
                   </TableCell>
                   <TableCell>{b.customerId?.name || '—'}</TableCell>
                   <TableCell>{b.propertyId?.title || '—'}</TableCell>
                   <TableCell>
                     ₹{Number(b.finalPayableAmount || 0).toLocaleString('en-IN')}
-                    <Typography variant="caption" color="text.secondary" display="block">
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                       Token: ₹{Number(b.tokenAmount || 0).toLocaleString('en-IN')}
                     </Typography>
                   </TableCell>
@@ -203,12 +206,16 @@ export default function BookingsPage() {
                     <Chip size="small" label={b.status} color={STATUS_COLOR[b.status] || 'default'} />
                   </TableCell>
                   <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                       <Button
                         size="small"
                         onClick={async () => {
-                          const data = await bookingsApi.getReceipt(b._id)
-                          setReceiptData(data)
+                          try {
+                            const data = await bookingsApi.getReceipt(b._id)
+                            setReceiptData(data)
+                          } catch (err) {
+                            setError(err.message)
+                          }
                         }}
                       >
                         Receipt
@@ -234,9 +241,13 @@ export default function BookingsPage() {
                           color="primary"
                           variant="outlined"
                           onClick={async () => {
-                            await bookingsApi.approve(b._id)
-                            setSuccess('Booking approved.')
-                            await loadAll()
+                            try {
+                              await bookingsApi.approve(b._id)
+                              setSuccess('Booking approved.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Approve
@@ -248,9 +259,13 @@ export default function BookingsPage() {
                           color="success"
                           variant="contained"
                           onClick={async () => {
-                            await bookingsApi.closeDeal(b._id)
-                            setSuccess('Deal closed & property marked Sold/Rented.')
-                            await loadAll()
+                            try {
+                              await bookingsApi.closeDeal(b._id)
+                              setSuccess('Deal closed & property marked Sold/Rented.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Close Deal
@@ -261,12 +276,16 @@ export default function BookingsPage() {
                           size="small"
                           color="error"
                           onClick={async () => {
-                            await bookingsApi.cancel(b._id, {
-                              reason: 'Cancelled from Bookings Console',
-                              refundAmount: b.tokenAmount,
-                            })
-                            setSuccess('Booking cancelled & property released.')
-                            await loadAll()
+                            try {
+                              await bookingsApi.cancel(b._id, {
+                                reason: 'Cancelled from Bookings Console',
+                                refundAmount: b.tokenAmount,
+                              })
+                              setSuccess('Booking cancelled & property released.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Cancel
@@ -279,7 +298,7 @@ export default function BookingsPage() {
               {bookings.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">No bookings created yet.</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>No bookings created yet.</Typography>
                   </TableCell>
                 </TableRow>
               )}
@@ -371,8 +390,8 @@ export default function BookingsPage() {
         <DialogContent dividers>
           {receiptData && (
             <Stack spacing={1.5}>
-              <Typography variant="h6" fontWeight={700}>{receiptData.company?.name}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>{receiptData.company?.name}</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 GST: {receiptData.company?.gstNumber || 'N/A'} · Receipt: {receiptData.receiptNumber} · Agreement: {receiptData.agreementNumber}
               </Typography>
               <Divider />
@@ -381,7 +400,7 @@ export default function BookingsPage() {
               <Typography variant="body2"><strong>Negotiated Price:</strong> ₹{Number(receiptData.booking.negotiatedPrice).toLocaleString('en-IN')}</Typography>
               <Typography variant="body2"><strong>Discount:</strong> ₹{Number(receiptData.booking.discountAmount).toLocaleString('en-IN')}</Typography>
               <Typography variant="body2"><strong>Token Paid:</strong> ₹{Number(receiptData.booking.tokenAmount).toLocaleString('en-IN')}</Typography>
-              <Typography variant="h6" color="primary.main">
+              <Typography variant="h6" sx={{ color: 'primary.main' }}>
                 Final Payable: ₹{Number(receiptData.booking.finalPayableAmount).toLocaleString('en-IN')}
               </Typography>
             </Stack>

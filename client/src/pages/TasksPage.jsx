@@ -49,6 +49,7 @@ export default function TasksPage() {
   const [leads, setLeads] = useState([])
   const [customers, setCustomers] = useState([])
   const [openForm, setOpenForm] = useState(false)
+  const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_TASK)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -79,20 +80,49 @@ export default function TasksPage() {
     return () => clearTimeout(timer)
   }, [loadAll])
 
-  const handleCreateTask = async (e) => {
+  const openCreateTask = () => {
+    setEditingId(null)
+    setForm({ ...EMPTY_TASK, dueDate: new Date().toISOString().slice(0, 16) })
+    setOpenForm(true)
+  }
+
+  const openEditTask = (task) => {
+    setEditingId(task._id)
+    setForm({
+      title: task.title || '',
+      description: task.description || '',
+      taskType: task.taskType || 'Follow-up',
+      priority: task.priority || 'Medium',
+      dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : '',
+      repeatRule: task.repeatRule || 'none',
+      assignedTo: task.assignedTo?._id || task.assignedTo || '',
+      leadId: task.leadId?._id || task.leadId || '',
+      customerId: task.customerId?._id || task.customerId || '',
+    })
+    setOpenForm(true)
+  }
+
+  const handleSaveTask = async (e) => {
     e.preventDefault()
     setError('')
     setSuccess('')
     try {
-      await tasksApi.create({
+      const payload = {
         ...form,
         assignedTo: form.assignedTo || undefined,
         leadId: form.leadId || null,
         customerId: form.customerId || null,
-      })
+      }
+      if (editingId) {
+        await tasksApi.update(editingId, payload)
+        setSuccess('Task updated.')
+      } else {
+        await tasksApi.create(payload)
+        setSuccess('Task scheduled.')
+      }
       setOpenForm(false)
+      setEditingId(null)
       setForm(EMPTY_TASK)
-      setSuccess('Task scheduled.')
       await loadAll()
     } catch (err) {
       setError(err.message)
@@ -100,24 +130,37 @@ export default function TasksPage() {
   }
 
   const handleComplete = async (id) => {
-    await tasksApi.complete(id)
-    setSuccess('Task marked complete.')
-    await loadAll()
+    setError('')
+    try {
+      await tasksApi.complete(id)
+      setSuccess('Task marked complete.')
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleDeleteTask = async (id) => {
+    setError('')
+    try {
+      await tasksApi.remove(id)
+      setSuccess('Task deleted.')
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Follow-ups & Task Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Schedule calls, meetings, overdue reminders, and repeating follow-ups.
           </Typography>
         </Box>
         {hasPermission('tasks', 'create') && (
-          <Button variant="contained" onClick={() => setOpenForm(true)}>
+          <Button variant="contained" onClick={openCreateTask}>
             + Schedule Task
           </Button>
         )}
@@ -143,10 +186,10 @@ export default function TasksPage() {
               }}
             >
               <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {card.label}
                 </Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5 }}>
                   {card.value}
                 </Typography>
               </CardContent>
@@ -155,7 +198,7 @@ export default function TasksPage() {
         ))}
       </Grid>
 
-      <Tabs value={bucket} onChange={(_, v) => setBucket(v)}>
+      <Tabs value={bucket} onChange={(_, v) => setBucket(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         <Tab label="All Tasks" value="all" />
         <Tab label="Daily" value="daily" />
         <Tab label="Upcoming" value="upcoming" />
@@ -167,25 +210,35 @@ export default function TasksPage() {
         {tasks.map((task) => (
           <Card key={task._id} variant="outlined">
             <CardContent>
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={1.5}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5 }}>
                 <Box>
-                  <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
-                    <Typography variant="subtitle1" fontWeight={700}>{task.title}</Typography>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{task.title}</Typography>
                     <Chip size="small" label={task.taskType} variant="outlined" />
                     <Chip size="small" label={task.priority} color={PRIORITY_COLOR[task.priority] || 'default'} />
                     {task.repeatRule !== 'none' && <Chip size="small" label={`Repeats: ${task.repeatRule}`} />}
                   </Stack>
-                  <Typography variant="caption" color="text.secondary" display="block">
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     Due: {new Date(task.dueDate).toLocaleString()} · Assigned to: {task.assignedTo?.name || 'Me'}
                     {task.leadId ? ` · Lead: ${task.leadId.name}` : ''}
                     {task.customerId ? ` · Customer: ${task.customerId.name}` : ''}
                   </Typography>
                 </Box>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                   <Chip size="small" label={task.status} color={task.status === 'Completed' ? 'success' : 'default'} />
                   {task.status !== 'Completed' && hasPermission('tasks', 'edit') && (
-                    <Button size="small" variant="contained" color="success" onClick={() => handleComplete(task._id)}>
-                      Complete
+                    <>
+                      <Button size="small" onClick={() => openEditTask(task)}>
+                        Edit
+                      </Button>
+                      <Button size="small" variant="contained" color="success" onClick={() => handleComplete(task._id)}>
+                        Complete
+                      </Button>
+                    </>
+                  )}
+                  {hasPermission('tasks', 'delete') && (
+                    <Button size="small" color="error" onClick={() => handleDeleteTask(task._id)}>
+                      Delete
                     </Button>
                   )}
                 </Stack>
@@ -199,8 +252,8 @@ export default function TasksPage() {
       </Stack>
 
       <Dialog open={openForm} onClose={() => setOpenForm(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Schedule Follow-up / Task</DialogTitle>
-        <Box component="form" onSubmit={handleCreateTask}>
+        <DialogTitle>{editingId ? 'Edit Task' : 'Schedule Follow-up / Task'}</DialogTitle>
+        <Box component="form" onSubmit={handleSaveTask}>
           <DialogContent>
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid size={{ xs: 12 }}>

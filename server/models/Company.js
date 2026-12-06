@@ -120,6 +120,17 @@ const companySchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    verification: {
+      isVerified: { type: Boolean, default: false },
+      method: {
+        type: String,
+        enum: ['self_document', 'super_admin', 'pending'],
+        default: 'pending',
+      },
+      documentType: { type: String, trim: true, default: '' },
+      documentNumber: { type: String, trim: true, uppercase: true, default: '' },
+      verifiedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 )

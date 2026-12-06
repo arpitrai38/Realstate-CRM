@@ -99,16 +99,13 @@ export default function AttendanceHrPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Employee Attendance & Leaves
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Daily check-in/check-out, work hours tracking, and leave management.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           <Button variant="contained" color="success" onClick={handleCheckIn}>
             Check In
           </Button>
@@ -125,7 +122,7 @@ export default function AttendanceHrPage() {
         <Grid size={{ xs: 12, lg: 7 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
+              <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                 Attendance Log
               </Typography>
               <Box sx={{ overflowX: 'auto' }}>
@@ -162,7 +159,7 @@ export default function AttendanceHrPage() {
                     {attendance.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                             No attendance records yet.
                           </Typography>
                         </TableCell>
@@ -179,7 +176,7 @@ export default function AttendanceHrPage() {
           <Stack spacing={2.5}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Apply for Leave
                 </Typography>
                 <Box component="form" onSubmit={handleApplyLeave}>
@@ -197,7 +194,7 @@ export default function AttendanceHrPage() {
                         </MenuItem>
                       ))}
                     </TextField>
-                    <Stack direction="row" spacing={1.5}>
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                       <TextField
                         type="date"
                         size="small"
@@ -235,30 +232,35 @@ export default function AttendanceHrPage() {
 
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Leave Requests
                 </Typography>
                 <Stack spacing={1.5}>
                   {leaves.map((lv) => (
                     <Box key={lv._id} sx={{ pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="center">
-                        <Typography variant="body2" fontWeight={600}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {lv.userId?.name || 'Employee'} · {lv.leaveType}
                         </Typography>
                         <Chip size="small" label={lv.status} color={LEAVE_COLORS[lv.status] || 'default'} />
                       </Stack>
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                         {lv.startDate} → {lv.endDate} · {lv.reason}
                       </Typography>
                       {lv.status === 'pending' && hasPermission('employees', 'approve') && (
-                        <Stack direction="row" spacing={1} mt={1}>
+                        <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                           <Button
                             size="small"
                             color="success"
                             variant="outlined"
                             onClick={async () => {
-                              await hrApi.reviewLeave(lv._id, { status: 'approved' })
-                              await loadData()
+                              try {
+                                await hrApi.reviewLeave(lv._id, { status: 'approved' })
+                                setSuccess('Leave request approved.')
+                                await loadData()
+                              } catch (err) {
+                                setError(err.message)
+                              }
                             }}
                           >
                             Approve
@@ -268,8 +270,13 @@ export default function AttendanceHrPage() {
                             color="error"
                             variant="outlined"
                             onClick={async () => {
-                              await hrApi.reviewLeave(lv._id, { status: 'rejected' })
-                              await loadData()
+                              try {
+                                await hrApi.reviewLeave(lv._id, { status: 'rejected' })
+                                setSuccess('Leave request rejected.')
+                                await loadData()
+                              } catch (err) {
+                                setError(err.message)
+                              }
                             }}
                           >
                             Reject
@@ -279,7 +286,7 @@ export default function AttendanceHrPage() {
                     </Box>
                   ))}
                   {leaves.length === 0 && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No leave requests found.
                     </Typography>
                   )}

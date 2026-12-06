@@ -10,6 +10,7 @@ import Lead from '../models/Lead.js'
 import Payment from '../models/Payment.js'
 import Property from '../models/Property.js'
 import SiteVisit from '../models/SiteVisit.js'
+import { getLastMonthsBuckets } from '../utils/dateBuckets.js'
 
 function buildDateFilter(startDate, endDate, field = 'createdAt') {
   if (!startDate && !endDate) return {}
@@ -67,6 +68,7 @@ export async function getRoleDashboard(req, res, next) {
 
     const executiveScope =
       role === ROLES.SALES_EXECUTIVE ? { ...scope, assignedTo: req.user._id } : scope
+    const { startDate, buckets } = getLastMonthsBuckets(6)
 
     const [
       totalProperties,
@@ -82,6 +84,10 @@ export async function getRoleDashboard(req, res, next) {
       leadSourcesAgg,
       propertyStatusAgg,
       branches,
+      monthlyPaymentsAgg,
+      monthlyBookingsAgg,
+      monthlyLeadsAgg,
+      cityPropertiesAgg,
     ] = await Promise.all([
       Property.countDocuments({ ...scope, status: { $ne: 'Archived' } }),
       Property.countDocuments({ ...scope, status: 'Available' }),
@@ -125,7 +131,68 @@ export async function getRoleDashboard(req, res, next) {
       Branch.find({ companyId: req.tenantCompanyId, isActive: true })
         .select('name city currentActiveLeadCount maxLeadCapacity')
         .limit(8),
+      Payment.aggregate([
+        { $match: { ...scope, status: 'Verified', createdAt: { $gte: startDate } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+            revenue: { $sum: '$totalWithGst' },
+          },
+        },
+      ]),
+      Booking.aggregate([
+        { $match: { ...scope, createdAt: { $gte: startDate } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+            count: { $sum: 1 },
+            value: { $sum: '$finalPayableAmount' },
+          },
+        },
+      ]),
+      Lead.aggregate([
+        { $match: { ...executiveScope, createdAt: { $gte: startDate } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Property.aggregate([
+        { $match: { ...scope, status: { $ne: 'Archived' }, city: { $nin: ['', null] } } },
+        {
+          $group: {
+            _id: { $trim: { input: '$city' } },
+            count: { $sum: 1 },
+            value: { $sum: '$price' },
+          },
+        },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
     ])
+
+    const payMonthMap = new Map(monthlyPaymentsAgg.map((r) => [r._id, r.revenue]))
+    const bookMonthMap = new Map(monthlyBookingsAgg.map((r) => [r._id, r]))
+    const leadMonthMap = new Map(monthlyLeadsAgg.map((r) => [r._id, r.count]))
+
+    const monthlyAnalytics = buckets.map((b) => {
+      const bStats = bookMonthMap.get(b.key)
+      return {
+        label: b.label,
+        revenue: payMonthMap.get(b.key) || 0,
+        bookings: bStats?.count || 0,
+        bookingValue: bStats?.value || 0,
+        leads: leadMonthMap.get(b.key) || 0,
+      }
+    })
+
+    const cityStats = cityPropertiesAgg.map((c) => ({
+      city: c._id,
+      propertiesCount: c.count,
+      revenue: c.value || 0,
+    }))
 
     const verifiedRevenue = revenueAgg[0]?.total || 0
     const totalExpenses = expenseAgg[0]?.total || 0
@@ -165,6 +232,8 @@ export async function getRoleDashboard(req, res, next) {
         leadSources: leadSourcesAgg.map((i) => ({ label: i._id, count: i.count })),
         propertyStatuses: propertyStatusAgg.map((i) => ({ label: i._id, count: i.count })),
         branchCapacity: branches,
+        monthlyAnalytics,
+        cityStats,
       },
     })
   } catch (err) {

@@ -60,14 +60,23 @@ export default function SubscriptionsPage() {
     }
   }
 
+  const handleCancelSubscription = async () => {
+    setError('')
+    setSuccess('')
+    try {
+      const res = await subscriptionsApi.cancel()
+      setSuccess(res.message || 'Subscription cancelled.')
+      await loadSubscription()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Subscription & SaaS Billing
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Manage your active plan, usage limits, upgrades/downgrades, coupons, and invoices.
         </Typography>
       </Box>
 
@@ -75,7 +84,17 @@ export default function SubscriptionsPage() {
       {success && <Alert severity="success">{success}</Alert>}
 
       {data?.company && (
-        <Alert severity={data.company.expiringSoon ? 'warning' : 'info'}>
+        <Alert
+          severity={data.company.expiringSoon ? 'warning' : 'info'}
+          action={
+            data.company.subscriptionStatus === 'active' &&
+            data.company.subscriptionPlan !== 'free_trial' && (
+              <Button color="error" size="small" onClick={handleCancelSubscription}>
+                Cancel Subscription
+              </Button>
+            )
+          }
+        >
           Current Plan: <strong>{data.company.subscriptionPlan.toUpperCase()}</strong> ({data.company.subscriptionStatus}) ·{' '}
           {data.company.daysRemaining} day(s) remaining · Limits:{' '}
           {data.company.usageLimits?.maxBranches} branches, {data.company.usageLimits?.maxEmployees} employees,{' '}
@@ -83,11 +102,11 @@ export default function SubscriptionsPage() {
         </Alert>
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Typography variant="body2" fontWeight={!yearly ? 700 : 400}>Monthly</Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" sx={{ fontWeight: !yearly ? 700 : 400 }}>Monthly</Typography>
           <Switch checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
-          <Typography variant="body2" fontWeight={yearly ? 700 : 400}>Yearly (Save ~17%)</Typography>
+          <Typography variant="body2" sx={{ fontWeight: yearly ? 700 : 400 }}>Yearly (Save ~17%)</Typography>
         </Stack>
         <TextField
           size="small"
@@ -114,21 +133,21 @@ export default function SubscriptionsPage() {
                 }}
               >
                 <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="h6" fontWeight={700}>{plan.name}</Typography>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{plan.name}</Typography>
                     {isCurrent && <Chip size="small" color="primary" label="Current" />}
                   </Stack>
-                  <Typography variant="h4" fontWeight={800} color="primary.main">
+                  <Typography variant="h4" sx={{ fontWeight: 800, color: 'primary.main' }}>
                     ₹{Number(price).toLocaleString('en-IN')}
-                    <Typography component="span" variant="caption" color="text.secondary">
+                    <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
                       /{yearly ? 'yr' : 'mo'}
                     </Typography>
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">{plan.description}</Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>{plan.description}</Typography>
                   <Divider />
                   <Stack spacing={0.5} sx={{ flexGrow: 1 }}>
                     {(plan.features || []).map((f) => (
-                      <Typography key={f} variant="caption" color="text.secondary">• {f}</Typography>
+                      <Typography key={f} variant="caption" sx={{ color: 'text.secondary' }}>• {f}</Typography>
                     ))}
                   </Stack>
                   <Button
@@ -147,7 +166,7 @@ export default function SubscriptionsPage() {
       <Card variant="outlined">
         <CardContent sx={{ p: 0, overflowX: 'auto' }}>
           <Box sx={{ p: 2 }}>
-            <Typography variant="h6" fontWeight={600}>Subscription Payment History</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>Subscription Payment History</Typography>
           </Box>
           <Table size="small">
             <TableHead>
@@ -172,7 +191,7 @@ export default function SubscriptionsPage() {
               {(!data?.transactions || data.transactions.length === 0) && (
                 <TableRow>
                   <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
-                    <Typography variant="body2" color="text.secondary">No subscription transactions yet.</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>No subscription transactions yet.</Typography>
                   </TableCell>
                 </TableRow>
               )}

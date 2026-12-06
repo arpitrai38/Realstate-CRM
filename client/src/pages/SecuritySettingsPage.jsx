@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   CardContent,
+  Divider,
   Grid,
   Stack,
   Switch,
@@ -16,19 +17,36 @@ import {
   Typography,
 } from '@mui/material'
 import DownloadIcon from '@mui/icons-material/Download'
-import { authApi, companyApi } from '../api/client.js'
+import { authApi, companyApi, notificationsApi } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
+
+const PREF_LABELS = [
+  ['inApp', 'In-App Notifications'],
+  ['email', 'Email Alerts'],
+  ['sms', 'SMS Alerts'],
+  ['whatsapp', 'WhatsApp Alerts'],
+  ['newLeadAlert', 'New Lead Alerts'],
+  ['leadAssignmentAlert', 'Lead Assignment Alerts'],
+  ['followUpReminder', 'Follow-up Reminders'],
+  ['siteVisitReminder', 'Site Visit Reminders'],
+  ['paymentReminder', 'Payment Reminders'],
+]
 
 export default function SecuritySettingsPage() {
   const { user, hasPermission } = useAuth()
   const [sessions, setSessions] = useState({ twoFactorEnabled: false, activeSessionsCount: 0, loginHistory: [] })
+  const [prefs, setPrefs] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
   const loadSessions = useCallback(async () => {
     try {
-      const res = await authApi.getSessions()
-      setSessions(res)
+      const [sessRes, prefRes] = await Promise.all([
+        authApi.getSessions(),
+        notificationsApi.getPreferences().catch(() => null),
+      ])
+      setSessions(sessRes)
+      if (prefRes) setPrefs(prefRes)
     } catch (err) {
       setError(err.message)
     }
@@ -43,9 +61,27 @@ export default function SecuritySettingsPage() {
 
   const handleToggle2FA = async (e) => {
     const enabled = e.target.checked
-    const res = await authApi.toggleTwoFactor(enabled)
-    setSessions((p) => ({ ...p, twoFactorEnabled: res.twoFactorEnabled }))
-    setSuccess(`Two-factor authentication ${res.twoFactorEnabled ? 'enabled' : 'disabled'}.`)
+    setError('')
+    setSuccess('')
+    try {
+      const res = await authApi.toggleTwoFactor(enabled)
+      setSessions((p) => ({ ...p, twoFactorEnabled: res.twoFactorEnabled }))
+      setSuccess(`Two-factor authentication ${res.twoFactorEnabled ? 'enabled' : 'disabled'}.`)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleTogglePref = async (key, checked) => {
+    setError('')
+    setSuccess('')
+    try {
+      const updated = await notificationsApi.updatePreferences({ [key]: checked })
+      setPrefs(updated)
+      setSuccess('Notification preference saved.')
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleDownloadBackup = async () => {
@@ -70,11 +106,8 @@ export default function SecuritySettingsPage() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Security, Sessions & Database Backup
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Manage 2FA security, active JWT sessions, login audit history, and tenant data backups.
         </Typography>
       </Box>
 
@@ -86,11 +119,11 @@ export default function SecuritySettingsPage() {
           <Card variant="outlined">
             <CardContent>
               <Stack spacing={2.5}>
-                <Typography variant="h6" fontWeight={600}>Account Security</Typography>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>Account Security</Typography>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
                   <Box>
-                    <Typography variant="body2" fontWeight={600}>Two-Factor Authentication (2FA)</Typography>
-                    <Typography variant="caption" color="text.secondary">Extra verification layer on sign in</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>Two-Factor Authentication (2FA)</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Extra verification layer on sign in</Typography>
                   </Box>
                   <Switch checked={sessions.twoFactorEnabled} onChange={handleToggle2FA} />
                 </Stack>
@@ -107,6 +140,31 @@ export default function SecuritySettingsPage() {
                     Download Tenant JSON Backup
                   </Button>
                 )}
+
+                {prefs && (
+                  <>
+                    <Divider />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                      Notification Preferences
+                    </Typography>
+                    <Stack spacing={1}>
+                      {PREF_LABELS.map(([key, label]) => (
+                        <Stack
+                          key={key}
+                          direction="row"
+                          sx={{ justifyContent: 'space-between', alignItems: 'center' }}
+                        >
+                          <Typography variant="body2">{label}</Typography>
+                          <Switch
+                            size="small"
+                            checked={Boolean(prefs[key])}
+                            onChange={(e) => handleTogglePref(key, e.target.checked)}
+                          />
+                        </Stack>
+                      ))}
+                    </Stack>
+                  </>
+                )}
               </Stack>
             </CardContent>
           </Card>
@@ -115,34 +173,36 @@ export default function SecuritySettingsPage() {
         <Grid size={{ xs: 12, md: 7 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>Recent Login History</Typography>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Timestamp</TableCell>
-                    <TableCell>IP Address</TableCell>
-                    <TableCell>Device / Agent</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {sessions.loginHistory.map((item, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell>{new Date(item.loggedInAt).toLocaleString()}</TableCell>
-                      <TableCell>{item.ipAddress || '—'}</TableCell>
-                      <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.userAgent || '—'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {sessions.loginHistory.length === 0 && (
+              <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>Recent Login History</Typography>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={3} align="center" sx={{ py: 3 }}>
-                        <Typography variant="body2" color="text.secondary">No login history recorded.</Typography>
-                      </TableCell>
+                      <TableCell>Timestamp</TableCell>
+                      <TableCell>IP Address</TableCell>
+                      <TableCell>Device / Agent</TableCell>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {sessions.loginHistory.map((item, idx) => (
+                      <TableRow key={idx}>
+                        <TableCell>{new Date(item.loggedInAt).toLocaleString()}</TableCell>
+                        <TableCell>{item.ipAddress || '—'}</TableCell>
+                        <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.userAgent || '—'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {sessions.loginHistory.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={3} align="center" sx={{ py: 3 }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>No login history recorded.</Typography>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </Box>
             </CardContent>
           </Card>
         </Grid>

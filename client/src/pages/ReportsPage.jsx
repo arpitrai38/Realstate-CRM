@@ -44,16 +44,13 @@ export default function ReportsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Reports & Analytics
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Inventory, lead conversion, bookings, revenue, commissions, and marketing ROI reports.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap className="no-print">
           <Button variant="outlined" onClick={() => window.print()}>
             Print / Save PDF
           </Button>
@@ -98,27 +95,29 @@ export default function ReportsPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Property Inventory Report
                 </Typography>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Status</TableCell>
-                      <TableCell>Units</TableCell>
-                      <TableCell>Total Value</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {analytics.inventory.map((row) => (
-                      <TableRow key={row._id}>
-                        <TableCell>{row._id}</TableCell>
-                        <TableCell>{row.count}</TableCell>
-                        <TableCell>₹{Number(row.totalValue || 0).toLocaleString('en-IN')}</TableCell>
+                <Box sx={{ overflowX: 'auto' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Status</TableCell>
+                        <TableCell>Units</TableCell>
+                        <TableCell>Total Value</TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHead>
+                    <TableBody>
+                      {analytics.inventory.map((row) => (
+                        <TableRow key={row._id}>
+                          <TableCell>{row._id}</TableCell>
+                          <TableCell>{row.count}</TableCell>
+                          <TableCell>₹{Number(row.totalValue || 0).toLocaleString('en-IN')}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Box>
               </CardContent>
             </Card>
           </Grid>
@@ -126,34 +125,36 @@ export default function ReportsPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Booking & Payment Summary
                 </Typography>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Category / Status</TableCell>
-                      <TableCell>Count</TableCell>
-                      <TableCell>Amount</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {analytics.bookings.map((b) => (
-                      <TableRow key={`bk-${b._id}`}>
-                        <TableCell>Booking: {b._id}</TableCell>
-                        <TableCell>{b.count}</TableCell>
-                        <TableCell>₹{Number(b.value || 0).toLocaleString('en-IN')}</TableCell>
+                <Box sx={{ overflowX: 'auto' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Category / Status</TableCell>
+                        <TableCell>Count</TableCell>
+                        <TableCell>Amount</TableCell>
                       </TableRow>
-                    ))}
-                    {analytics.payments.map((p) => (
-                      <TableRow key={`pay-${p._id}`}>
-                        <TableCell>Payment: {p._id}</TableCell>
-                        <TableCell>{p.count}</TableCell>
-                        <TableCell>₹{Number(p.total || 0).toLocaleString('en-IN')}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHead>
+                    <TableBody>
+                      {analytics.bookings.map((b) => (
+                        <TableRow key={`bk-${b._id}`}>
+                          <TableCell>Booking: {b._id}</TableCell>
+                          <TableCell>{b.count}</TableCell>
+                          <TableCell>₹{Number(b.value || 0).toLocaleString('en-IN')}</TableCell>
+                        </TableRow>
+                      ))}
+                      {analytics.payments.map((p) => (
+                        <TableRow key={`pay-${p._id}`}>
+                          <TableCell>Payment: {p._id}</TableCell>
+                          <TableCell>{p.count}</TableCell>
+                          <TableCell>₹{Number(p.total || 0).toLocaleString('en-IN')}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Box>
               </CardContent>
             </Card>
           </Grid>
@@ -161,31 +162,33 @@ export default function ReportsPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Lead Conversion & Sources
                 </Typography>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Stage / Source</TableCell>
-                      <TableCell>Count</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {analytics.leads.byStage.map((s) => (
-                      <TableRow key={`st-${s._id}`}>
-                        <TableCell>Stage: {s._id}</TableCell>
-                        <TableCell>{s.count}</TableCell>
+                <Box sx={{ overflowX: 'auto' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Stage / Source</TableCell>
+                        <TableCell>Count</TableCell>
                       </TableRow>
-                    ))}
-                    {analytics.leads.bySource.map((src) => (
-                      <TableRow key={`src-${src._id}`}>
-                        <TableCell>Source: {src._id}</TableCell>
-                        <TableCell>{src.count}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHead>
+                    <TableBody>
+                      {analytics.leads.byStage.map((s) => (
+                        <TableRow key={`st-${s._id}`}>
+                          <TableCell>Stage: {s._id}</TableCell>
+                          <TableCell>{s.count}</TableCell>
+                        </TableRow>
+                      ))}
+                      {analytics.leads.bySource.map((src) => (
+                        <TableRow key={`src-${src._id}`}>
+                          <TableCell>Source: {src._id}</TableCell>
+                          <TableCell>{src.count}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Box>
               </CardContent>
             </Card>
           </Grid>
@@ -193,7 +196,7 @@ export default function ReportsPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Site Visits, Commissions & Marketing ROI
                 </Typography>
                 <Stack spacing={1.25}>

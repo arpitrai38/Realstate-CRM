@@ -65,9 +65,27 @@ export async function getMyPreferences(req, res, next) {
 
 export async function updateMyPreferences(req, res, next) {
   try {
+    const allowedFields = [
+      'inApp',
+      'email',
+      'sms',
+      'whatsapp',
+      'newLeadAlert',
+      'leadAssignmentAlert',
+      'followUpReminder',
+      'siteVisitReminder',
+      'paymentReminder',
+    ]
+    const updates = {}
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = Boolean(req.body[key])
+      }
+    }
+
     const pref = await NotificationPreference.findOneAndUpdate(
       { userId: req.user._id },
-      { ...req.body, userId: req.user._id, companyId: req.user.companyId || null },
+      { ...updates, userId: req.user._id, companyId: req.user.companyId || null },
       { new: true, upsert: true, setDefaultsOnInsert: true },
     )
     res.json(pref)

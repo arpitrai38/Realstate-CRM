@@ -132,19 +132,20 @@ export default function OwnersPage() {
   }
 
   const openOwnerDetails = async (id) => {
-    const res = await ownersApi.getDetails(id)
-    setDetails(res)
+    try {
+      const res = await ownersApi.getDetails(id)
+      setDetails(res)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Property Owners & KYC
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Track property owners, KYC documents, ownership portfolios, and communication logs.
           </Typography>
         </Box>
         {hasPermission('owners', 'create') && (
@@ -182,8 +183,8 @@ export default function OwnersPage() {
               {owners.map((owner) => (
                 <TableRow key={owner._id} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>{owner.name}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{owner.name}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {owner.phone} {owner.email ? `· ${owner.email}` : ''}
                     </Typography>
                   </TableCell>
@@ -198,13 +199,30 @@ export default function OwnersPage() {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                    <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
                       <Button size="small" onClick={() => openOwnerDetails(owner._id)}>
                         Portfolio
                       </Button>
                       {hasPermission('owners', 'edit') && (
                         <Button size="small" onClick={() => openEdit(owner)}>
                           Edit
+                        </Button>
+                      )}
+                      {hasPermission('owners', 'delete') && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            try {
+                              await ownersApi.remove(owner._id)
+                              setSuccess('Owner deleted.')
+                              await loadOwners()
+                            } catch (err) {
+                              setError(err.message)
+                            }
+                          }}
+                        >
+                          Delete
                         </Button>
                       )}
                     </Stack>
@@ -214,7 +232,7 @@ export default function OwnersPage() {
               {owners.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No property owners added yet.
                     </Typography>
                   </TableCell>
@@ -289,15 +307,57 @@ export default function OwnersPage() {
               </Typography>
 
               <Divider />
-              <Typography variant="subtitle2" fontWeight={700}>Linked Properties</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Linked Properties</Typography>
               {details.properties.map((p) => (
-                <Stack key={p._id} direction="row" justifyContent="space-between">
+                <Stack key={p._id} direction="row" sx={{ justifyContent: 'space-between' }}>
                   <Typography variant="body2">{p.title} ({p.propertyCode})</Typography>
                   <Chip size="small" label={p.status} />
                 </Stack>
               ))}
               {details.properties.length === 0 && (
-                <Typography variant="body2" color="text.secondary">No properties linked yet.</Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>No properties linked yet.</Typography>
+              )}
+
+              <Divider />
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Owner Documents ({details.owner.documents?.length || 0})
+                </Typography>
+                {hasPermission('owners', 'edit') && (
+                  <Button component="label" size="small" variant="outlined">
+                    Upload Doc
+                    <input
+                      type="file"
+                      hidden
+                      accept=".pdf,image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        if (!f) return
+                        try {
+                          await ownersApi.uploadDocument(details.owner._id, f, {
+                            title: f.name,
+                            category: 'KYC',
+                          })
+                          setSuccess('Owner document uploaded.')
+                          await openOwnerDetails(details.owner._id)
+                        } catch (err) {
+                          setError(err.message)
+                        }
+                      }}
+                    />
+                  </Button>
+                )}
+              </Stack>
+              {(details.owner.documents || []).length > 0 && (
+                <Stack spacing={0.5}>
+                  {details.owner.documents.map((doc, idx) => (
+                    <Stack key={idx} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Typography variant="caption">{doc.title} ({doc.category})</Typography>
+                      <Button size="small" href={doc.fileUrl} target="_blank">View</Button>
+                    </Stack>
+                  ))}
+                </Stack>
               )}
 
               <Divider />
@@ -313,12 +373,16 @@ export default function OwnersPage() {
                   variant="outlined"
                   onClick={async () => {
                     if (!commNote.trim()) return
-                    await ownersApi.addCommunication(details.owner._id, {
-                      channel: 'Note',
-                      summary: commNote,
-                    })
-                    setCommNote('')
-                    await openOwnerDetails(details.owner._id)
+                    try {
+                      await ownersApi.addCommunication(details.owner._id, {
+                        channel: 'Note',
+                        summary: commNote,
+                      })
+                      setCommNote('')
+                      await openOwnerDetails(details.owner._id)
+                    } catch (err) {
+                      setError(err.message)
+                    }
                   }}
                 >
                   Log
@@ -329,7 +393,7 @@ export default function OwnersPage() {
                 {(details.owner.communicationHistory || []).map((entry, idx) => (
                   <Box key={idx} sx={{ p: 1, borderRadius: 2, bgcolor: 'background.default' }}>
                     <Typography variant="body2">{entry.summary}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {entry.channel} · {new Date(entry.loggedAt).toLocaleString()}
                     </Typography>
                   </Box>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -21,36 +22,60 @@ import { useAuth } from '../context/useAuth.js'
 export default function PropertyDetailDialog({ property, open, onClose, onUpdated }) {
   const { hasPermission } = useAuth()
   const [tab, setTab] = useState(0)
+  const [actionError, setActionError] = useState('')
 
   if (!property) return null
 
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files || [])
+    e.target.value = ''
     if (files.length === 0) return
-    await propertiesApi.uploadImages(property._id, files)
-    await onUpdated(property._id)
+    setActionError('')
+    try {
+      await propertiesApi.uploadImages(property._id, files)
+      await onUpdated(property._id)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   const handleFloorPlan = async (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    await propertiesApi.uploadFloorPlan(property._id, file)
-    await onUpdated(property._id)
+    setActionError('')
+    try {
+      await propertiesApi.uploadFloorPlan(property._id, file)
+      await onUpdated(property._id)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   const handleDocUpload = async (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    await propertiesApi.uploadDocument(property._id, file, {
-      title: file.name,
-      category: 'Ownership',
-    })
-    await onUpdated(property._id)
+    setActionError('')
+    try {
+      await propertiesApi.uploadDocument(property._id, file, {
+        title: file.name,
+        category: 'Ownership',
+      })
+      await onUpdated(property._id)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   const handleVerify = async (status) => {
-    await propertiesApi.verify(property._id, status)
-    await onUpdated(property._id)
+    setActionError('')
+    try {
+      await propertiesApi.verify(property._id, status)
+      await onUpdated(property._id)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   const mapQuery =
@@ -61,28 +86,29 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Box>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="h6" fontWeight={700}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 {property.title}
               </Typography>
               {property.verificationStatus === 'verified' && (
                 <VerifiedIcon color="primary" fontSize="small" />
               )}
             </Stack>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {property.propertyCode} · {property.location} {property.city ? `, ${property.city}` : ''}
             </Typography>
           </Box>
-          <Typography variant="h6" color="primary.main" fontWeight={700}>
+          <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700 }}>
             ₹{Number(property.price || 0).toLocaleString('en-IN')}
           </Typography>
         </Stack>
       </DialogTitle>
 
       <DialogContent dividers>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
+        {actionError && <Alert severity="error" sx={{ mb: 2 }}>{actionError}</Alert>}
+        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 2 }}>
           <Tab label="Overview & Media" />
           <Tab label="Listing Specs" />
           <Tab label="Price History" />
@@ -105,7 +131,7 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
               {(!property.images || property.images.length === 0) && (
                 <Grid size={{ xs: 12 }}>
                   <Box sx={{ p: 3, textAlign: 'center', bgcolor: 'background.default', borderRadius: 2 }}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No property photos uploaded yet.
                     </Typography>
                   </Box>
@@ -113,17 +139,17 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
               )}
             </Grid>
 
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {property.description || 'No property description provided.'}
             </Typography>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
               {(property.amenities || []).map((am) => (
                 <Chip key={am} size="small" label={am} variant="outlined" />
               ))}
             </Stack>
 
-            <Stack direction="row" spacing={1.5} flexWrap="wrap">
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
               <Button
                 size="small"
                 variant="outlined"
@@ -150,7 +176,7 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
             </Stack>
 
             {hasPermission('properties', 'edit') && (
-              <Stack direction="row" spacing={1.5}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                 <Button component="label" size="small" variant="contained">
                   Add Photos
                   <input type="file" hidden multiple accept="image/*" onChange={handleImageUpload} />
@@ -185,10 +211,10 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
               ['Branch', property.branchId?.name || 'Company Pool'],
             ].map(([label, value]) => (
               <Grid size={{ xs: 6, sm: 4 }} key={label}>
-                <Typography variant="caption" color="text.secondary" display="block">
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                   {label}
                 </Typography>
-                <Typography variant="body2" fontWeight={600}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {value}
                 </Typography>
               </Grid>
@@ -200,15 +226,15 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
           <Stack spacing={1.5}>
             {(property.priceHistory || []).map((entry, idx) => (
               <Box key={idx} sx={{ p: 1.5, borderRadius: 2, bgcolor: 'background.default' }}>
-                <Stack direction="row" justifyContent="space-between">
-                  <Typography variant="body2" fontWeight={700}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     ₹{Number(entry.price).toLocaleString('en-IN')}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {new Date(entry.changedAt).toLocaleString()}
                   </Typography>
                 </Stack>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   {entry.note}
                 </Typography>
               </Box>
@@ -218,9 +244,9 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
 
         {tab === 3 && (
           <Stack spacing={2}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Typography variant="body2" fontWeight={600}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   Verification Status:
                 </Typography>
                 <Chip
@@ -252,13 +278,13 @@ export default function PropertyDetailDialog({ property, open, onClose, onUpdate
 
             <Stack spacing={1}>
               {(property.documents || []).map((doc) => (
-                <Stack key={doc._id} direction="row" justifyContent="space-between" alignItems="center">
+                <Stack key={doc._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="body2">{doc.title} ({doc.category})</Typography>
                   <Button size="small" href={doc.fileUrl} target="_blank">View</Button>
                 </Stack>
               ))}
               {(!property.documents || property.documents.length === 0) && (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   No property documents uploaded yet.
                 </Typography>
               )}

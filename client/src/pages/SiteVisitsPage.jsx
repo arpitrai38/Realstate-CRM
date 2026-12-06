@@ -169,13 +169,10 @@ export default function SiteVisitsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Site Visit Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Schedule visits, track check-in/out, capture interest ratings, and launch map navigation.
           </Typography>
         </Box>
         {hasPermission('site_visits', 'create') && (
@@ -198,10 +195,10 @@ export default function SiteVisitsPage() {
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {kpi.label}
                 </Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5 }}>
                   {kpi.value}
                 </Typography>
               </CardContent>
@@ -236,26 +233,26 @@ export default function SiteVisitsPage() {
                     <TableCell>{v.visitCode}</TableCell>
                     <TableCell>
                       {v.customerId?.name || v.leadId?.name || '—'}
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                         {v.customerId?.phone || v.leadId?.phone || ''}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       {v.propertyId?.title}
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                         {v.propertyId?.location}
                       </Typography>
                     </TableCell>
                     <TableCell>{new Date(v.scheduledAt).toLocaleString()}</TableCell>
                     <TableCell>{v.salesExecutiveId?.name || '—'}</TableCell>
                     <TableCell>
-                      <Stack spacing={0.5} alignItems="flex-start">
+                      <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
                         <Chip size="small" label={v.status} color={VISIT_COLOR[v.status] || 'default'} />
                         {v.interestRating > 0 && <Rating size="small" value={v.interestRating} readOnly />}
                       </Stack>
                     </TableCell>
                     <TableCell align="right">
-                      <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                         <Button
                           size="small"
                           href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`}
@@ -267,8 +264,13 @@ export default function SiteVisitsPage() {
                           <Button
                             size="small"
                             onClick={async () => {
-                              await siteVisitsApi.updateStatus(v._id, { status: 'Confirmed' })
-                              await loadAll()
+                              try {
+                                await siteVisitsApi.updateStatus(v._id, { status: 'Confirmed' })
+                                setSuccess('Site visit confirmed.')
+                                await loadAll()
+                              } catch (err) {
+                                setError(err.message)
+                              }
                             }}
                           >
                             Confirm
@@ -306,7 +308,7 @@ export default function SiteVisitsPage() {
               {visits.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">No site visits scheduled yet.</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>No site visits scheduled yet.</Typography>
                   </TableCell>
                 </TableRow>
               )}

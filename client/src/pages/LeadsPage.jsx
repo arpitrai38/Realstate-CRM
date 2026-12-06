@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -91,17 +92,32 @@ function parseCsvText(rawText) {
 
 export default function LeadsPage() {
   const { hasPermission } = useAuth()
+  const [searchParams] = useSearchParams()
   const [leads, setLeads] = useState([])
   const [summary, setSummary] = useState({ total: 0, hot: 0, activePipeline: 0, conversionRate: 0 })
   const [properties, setProperties] = useState([])
   const [branches, setBranches] = useState([])
   const [employees, setEmployees] = useState([])
   const [viewMode, setViewMode] = useState('kanban')
-  const [filters, setFilters] = useState({ search: '', priority: '', source: '', status: '' })
+  const [filters, setFilters] = useState(() => ({
+    search: searchParams.get('search') || '',
+    priority: '',
+    source: '',
+    status: '',
+  }))
+
+  useEffect(() => {
+    const q = searchParams.get('search')
+    if (q !== null) {
+      const timer = setTimeout(() => setFilters((p) => ({ ...p, search: q })), 0)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [searchParams])
   const [openForm, setOpenForm] = useState(false)
   const [form, setForm] = useState(EMPTY_LEAD)
   const [openCsv, setOpenCsv] = useState(false)
-  const [csvText, setCsvText] = useState('name,phone,email,budget,preferredLocation,priority\nAman Gupta,9876540001,aman@example.com,6500000,Gomti Nagar,Hot')
+  const [csvText, setCsvText] = useState('name,phone,email,budget,preferredLocation,priority\n')
   const [detailLead, setDetailLead] = useState(null)
   const [followUpNote, setFollowUpNote] = useState('')
   const [followUpChannel, setFollowUpChannel] = useState('Phone Call')
@@ -211,16 +227,13 @@ export default function LeadsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Leads & Sales Pipeline
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Track inquiries from capture to conversion across the 8-stage real estate pipeline.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           {hasPermission('leads', 'create') && (
             <>
               <Button variant="outlined" onClick={() => setOpenCsv(true)}>
@@ -245,11 +258,11 @@ export default function LeadsPage() {
           { label: 'Conversion Rate', value: `${summary.conversionRate}%`, bg: 'linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%)' },
         ].map((kpi) => (
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
-            <Box sx={{ p: 2.5, borderRadius: 3.5, background: kpi.bg, color: 'white' }}>
-              <Typography variant="caption" sx={{ opacity: 0.9, fontWeight: 600 }}>
+            <Box sx={{ p: { xs: 1.75, sm: 2.1 }, borderRadius: 3, background: kpi.bg, color: 'white', height: '100%' }}>
+              <Typography variant="caption" sx={{ display: 'block', opacity: 0.9, fontWeight: 600 }}>
                 {kpi.label}
               </Typography>
-              <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5 }}>
+              <Typography sx={{ mt: 0.5, fontSize: { xs: '1.35rem', sm: '1.55rem' }, fontWeight: 800, lineHeight: 1.2 }}>
                 {kpi.value}
               </Typography>
             </Box>
@@ -259,7 +272,7 @@ export default function LeadsPage() {
 
       <Card variant="outlined">
         <CardContent>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' } }}>
             <TextField
               size="small"
               label="Search name, phone, code, location..."
@@ -273,7 +286,7 @@ export default function LeadsPage() {
               label="Priority"
               value={filters.priority}
               onChange={(e) => setFilters((p) => ({ ...p, priority: e.target.value }))}
-              sx={{ minWidth: 130 }}
+              sx={{ minWidth: { xs: '100%', md: 130 } }}
             >
               <MenuItem value="">All</MenuItem>
               {['Hot', 'Warm', 'Cold'].map((p) => (
@@ -286,7 +299,7 @@ export default function LeadsPage() {
               label="Source"
               value={filters.source}
               onChange={(e) => setFilters((p) => ({ ...p, source: e.target.value }))}
-              sx={{ minWidth: 150 }}
+              sx={{ minWidth: { xs: '100%', md: 150 } }}
             >
               <MenuItem value="">All Sources</MenuItem>
               {['Website', 'Customer Portal', 'CSV Import', 'Referral', 'Advertisement', 'Social Media', 'Walk-in'].map((s) => (
@@ -298,6 +311,7 @@ export default function LeadsPage() {
               exclusive
               value={viewMode}
               onChange={(_, val) => val && setViewMode(val)}
+              sx={{ alignSelf: { xs: 'flex-start', md: 'auto' } }}
             >
               <ToggleButton value="kanban" title="Kanban Pipeline">
                 <ViewKanbanIcon fontSize="small" />
@@ -318,8 +332,9 @@ export default function LeadsPage() {
               <Box
                 key={stage}
                 sx={{
-                  minWidth: 270,
-                  maxWidth: 270,
+                  minWidth: { xs: 250, sm: 270 },
+                  maxWidth: { xs: 265, sm: 275 },
+                  flexShrink: 0,
                   bgcolor: 'background.paper',
                   border: '1px solid',
                   borderColor: 'divider',
@@ -330,8 +345,8 @@ export default function LeadsPage() {
                   gap: 1.25,
                 }}
               >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" px={0.5}>
-                  <Typography variant="subtitle2" fontWeight={700}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 0.5 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                     {stage}
                   </Typography>
                   <Chip size="small" label={stageLeads.length} />
@@ -346,8 +361,8 @@ export default function LeadsPage() {
                       onClick={() => openDetails(lead._id)}
                     >
                       <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.5}>
-                          <Typography variant="caption" color="text.secondary">
+                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                             {lead.leadCode} · Score {lead.score}
                           </Typography>
                           <Chip
@@ -356,14 +371,14 @@ export default function LeadsPage() {
                             color={PRIORITY_COLOR[lead.priority] || 'default'}
                           />
                         </Stack>
-                        <Typography variant="body2" fontWeight={700} noWrap>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
                           {lead.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                           {lead.phone} · {lead.preferredLocation || lead.preferredCity || 'Any location'}
                         </Typography>
                         {lead.budget > 0 && (
-                          <Typography variant="caption" color="primary.main" fontWeight={700} display="block" mt={0.5}>
+                          <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, display: 'block', mt: 0.5 }}>
                             Budget: ₹{Number(lead.budget).toLocaleString('en-IN')}
                           </Typography>
                         )}
@@ -371,7 +386,7 @@ export default function LeadsPage() {
                     </Card>
                   ))}
                   {stageLeads.length === 0 && (
-                    <Typography variant="caption" color="text.secondary" textAlign="center" py={2}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', py: 2 }}>
                       No leads in {stage}
                     </Typography>
                   )}
@@ -398,8 +413,8 @@ export default function LeadsPage() {
                 {leads.map((lead) => (
                   <TableRow key={lead._id} hover>
                     <TableCell>
-                      <Typography variant="body2" fontWeight={600}>{lead.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{lead.name}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         {lead.leadCode} · {lead.phone}
                       </Typography>
                     </TableCell>
@@ -422,9 +437,28 @@ export default function LeadsPage() {
                       </TextField>
                     </TableCell>
                     <TableCell align="right">
-                      <Button size="small" onClick={() => openDetails(lead._id)}>
-                        Timeline
-                      </Button>
+                      <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'flex-end' }}>
+                        <Button size="small" onClick={() => openDetails(lead._id)}>
+                          Timeline
+                        </Button>
+                        {hasPermission('leads', 'delete') && (
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={async () => {
+                              try {
+                                await leadsApi.remove(lead._id)
+                                setSuccess('Lead deleted.')
+                                await loadAll()
+                              } catch (err) {
+                                setError(err.message)
+                              }
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        )}
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -510,7 +544,7 @@ export default function LeadsPage() {
       <Dialog open={openCsv} onClose={() => setOpenCsv(false)} fullWidth maxWidth="sm">
         <DialogTitle>Bulk CSV Lead Import</DialogTitle>
         <DialogContent>
-          <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
             Paste CSV with header row: name,phone,email,budget,preferredLocation,priority
           </Typography>
           <TextField
@@ -529,15 +563,15 @@ export default function LeadsPage() {
 
       <Dialog open={Boolean(detailLead)} onClose={() => setDetailLead(null)} fullWidth maxWidth="sm">
         <DialogTitle>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5 }}>
             <Box>
-              <Typography variant="h6" fontWeight={700}>{detailLead?.name}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>{detailLead?.name}</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {detailLead?.leadCode} · {detailLead?.phone} · Score {detailLead?.score}/100
               </Typography>
             </Box>
             {detailLead && (
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
                 <Button
                   size="small"
                   variant="outlined"
@@ -561,6 +595,24 @@ export default function LeadsPage() {
                     Convert to Customer
                   </Button>
                 )}
+                {hasPermission('leads', 'delete') && (
+                  <Button
+                    size="small"
+                    color="error"
+                    onClick={async () => {
+                      try {
+                        await leadsApi.remove(detailLead._id)
+                        setDetailLead(null)
+                        setSuccess('Lead deleted.')
+                        await loadAll()
+                      } catch (err) {
+                        setError(err.message)
+                      }
+                    }}
+                  >
+                    Delete
+                  </Button>
+                )}
               </Stack>
             )}
           </Stack>
@@ -581,14 +633,14 @@ export default function LeadsPage() {
               </TextField>
 
               <Divider />
-              <Typography variant="subtitle2" fontWeight={700}>Log Follow-up</Typography>
-              <Stack direction="row" spacing={1}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Log Follow-up</Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <TextField
                   select
                   size="small"
                   value={followUpChannel}
                   onChange={(e) => setFollowUpChannel(e.target.value)}
-                  sx={{ minWidth: 130 }}
+                  sx={{ minWidth: { xs: '100%', sm: 130 } }}
                 >
                   {['Phone Call', 'Meeting', 'WhatsApp', 'Email', 'Note'].map((c) => (
                     <MenuItem key={c} value={c}>{c}</MenuItem>
@@ -605,12 +657,12 @@ export default function LeadsPage() {
               </Stack>
 
               <Divider />
-              <Typography variant="subtitle2" fontWeight={700}>Activity Timeline</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Activity Timeline</Typography>
               <Stack spacing={1}>
                 {(detailLead.activityTimeline || []).map((entry, idx) => (
                   <Box key={idx} sx={{ p: 1, borderRadius: 2, bgcolor: 'background.default' }}>
-                    <Typography variant="body2" fontWeight={600}>{entry.action}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{entry.action}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {entry.description} · {new Date(entry.createdAt).toLocaleString()}
                     </Typography>
                   </Box>

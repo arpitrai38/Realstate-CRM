@@ -10,6 +10,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Link,
   MenuItem,
   Stack,
   Table,
@@ -20,7 +21,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import LaunchIcon from '@mui/icons-material/Launch'
+import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { superAdminApi } from '../api/client.js'
+import { useAuth } from '../context/useAuth.js'
 
 const STATUS_COLORS = {
   pending: 'warning',
@@ -30,11 +35,24 @@ const STATUS_COLORS = {
 }
 
 export default function SuperAdminCompaniesPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const { enterCompanyWorkspace } = useAuth()
   const [companies, setCompanies] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('search') || '')
+
+  useEffect(() => {
+    const q = searchParams.get('search')
+    if (q !== null) {
+      const timer = setTimeout(() => setSearch(q), 0)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [searchParams])
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
+  const [enteringId, setEnteringId] = useState('')
   const [actionDialog, setActionDialog] = useState({ open: false, company: null, status: '', reason: '' })
 
   const loadCompanies = useCallback(async () => {
@@ -79,50 +97,65 @@ export default function SuperAdminCompaniesPage() {
     }
   }
 
+  const handleEnterWorkspace = async (companyId) => {
+    setError('')
+    setEnteringId(companyId)
+    try {
+      await enterCompanyWorkspace(companyId)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnteringId('')
+    }
+  }
+
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Company Registrations & Tenants
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Approve, reject, suspend, or inspect registered real estate companies.
         </Typography>
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField
-          label="Search company, email, or city"
-          size="small"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ minWidth: 260 }}
-        />
-        <TextField
-          select
-          label="Status"
-          size="small"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          sx={{ minWidth: 160 }}
-        >
-          <MenuItem value="">All</MenuItem>
-          <MenuItem value="pending">Pending</MenuItem>
-          <MenuItem value="approved">Approved</MenuItem>
-          <MenuItem value="rejected">Rejected</MenuItem>
-          <MenuItem value="suspended">Suspended</MenuItem>
-        </TextField>
-      </Stack>
+      <Card variant="outlined">
+        <CardContent sx={{ p: 2 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <TextField
+              label="Search company, email, or city"
+              size="small"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              sx={{ flexGrow: 1, minWidth: { xs: '100%', sm: 260 } }}
+            />
+            <TextField
+              select
+              label="Status"
+              size="small"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              sx={{ minWidth: { xs: '100%', sm: 180 } }}
+            >
+              <MenuItem value="">All</MenuItem>
+              <MenuItem value="pending">Pending</MenuItem>
+              <MenuItem value="approved">Approved</MenuItem>
+              <MenuItem value="rejected">Rejected</MenuItem>
+              <MenuItem value="suspended">Suspended</MenuItem>
+            </TextField>
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Card variant="outlined">
         <CardContent sx={{ p: 0, overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Company</TableCell>
+                <TableCell sx={{ minWidth: 200 }}>Company</TableCell>
                 <TableCell>City</TableCell>
+                <TableCell>Verification</TableCell>
                 <TableCell>Plan</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right">Actions</TableCell>
@@ -132,25 +165,59 @@ export default function SuperAdminCompaniesPage() {
               {companies.map((company) => (
                 <TableRow key={company._id} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {company.name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                       {company.email} · {company.phone}
                     </Typography>
                   </TableCell>
-                  <TableCell>{company.city || '—'}</TableCell>
-                  <TableCell>{company.subscriptionPlan}</TableCell>
-                  <TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{company.city || '—'}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    {company.verification?.isVerified ? (
+                      <Stack spacing={0.25} sx={{ alignItems: 'flex-start' }}>
+                        <Chip
+                          size="small"
+                          color="secondary"
+                          variant="outlined"
+                          icon={<VerifiedUserIcon />}
+                          label={company.verification.documentType || 'Verified'}
+                        />
+                        {company.verification.documentNumber && (
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            {company.verification.documentNumber}
+                          </Typography>
+                        )}
+                      </Stack>
+                    ) : (
+                      <Chip size="small" label={company.gstNumber ? `GST: ${company.gstNumber}` : 'Unverified'} variant="outlined" />
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap', textTransform: 'capitalize' }}>
+                    {(company.subscriptionPlan || 'free_trial').replace('_', ' ')}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     <Chip
                       size="small"
                       label={company.status}
                       color={STATUS_COLORS[company.status] || 'default'}
                     />
                   </TableCell>
-                  <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
-                      <Button size="small" onClick={() => openDetails(company._id)}>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'nowrap' }}>
+                      {company.status === 'approved' && (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          startIcon={<LaunchIcon />}
+                          disabled={enteringId === company._id}
+                          onClick={() => handleEnterWorkspace(company._id)}
+                          sx={{ whiteSpace: 'nowrap' }}
+                        >
+                          {enteringId === company._id ? 'Opening...' : 'Enter Workspace'}
+                        </Button>
+                      )}
+                      <Button size="small" onClick={() => openDetails(company._id)} sx={{ whiteSpace: 'nowrap' }}>
                         Details
                       </Button>
                       {company.status !== 'approved' && (
@@ -195,8 +262,8 @@ export default function SuperAdminCompaniesPage() {
               ))}
               {companies.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">
+                  <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No companies found.
                     </Typography>
                   </TableCell>
@@ -241,10 +308,13 @@ export default function SuperAdminCompaniesPage() {
         <DialogTitle>{selected?.company?.name}</DialogTitle>
         <DialogContent>
           {selected && (
-            <Stack spacing={1} sx={{ mt: 1 }}>
+            <Stack spacing={1.25} sx={{ mt: 1 }}>
               <Typography variant="body2">Email: {selected.company.email}</Typography>
               <Typography variant="body2">Phone: {selected.company.phone}</Typography>
               <Typography variant="body2">GST: {selected.company.gstNumber || 'N/A'}</Typography>
+              <Typography variant="body2">
+                Verification: {selected.company.verification?.isVerified ? `${selected.company.verification.documentType} (${selected.company.verification.documentNumber})` : 'Not verified'}
+              </Typography>
               <Typography variant="body2">
                 Address: {selected.company.address || 'N/A'}, {selected.company.city}
               </Typography>
@@ -252,10 +322,33 @@ export default function SuperAdminCompaniesPage() {
                 Usage: {selected.usage.usersCount} users · {selected.usage.propertiesCount} properties ·{' '}
                 {selected.usage.leadsCount} leads
               </Typography>
+              {(selected.company.documents || []).length > 0 && (
+                <Box sx={{ pt: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }} gutterBottom>
+                    Uploaded Verification Documents
+                  </Typography>
+                  <Stack spacing={0.5}>
+                    {selected.company.documents.map((doc, idx) => (
+                      <Link key={idx} href={doc.fileUrl} target="_blank" rel="noreferrer" variant="body2">
+                        {doc.title} ({doc.category})
+                      </Link>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
             </Stack>
           )}
         </DialogContent>
         <DialogActions>
+          {selected?.company?.status === 'approved' && (
+            <Button
+              variant="contained"
+              startIcon={<LaunchIcon />}
+              onClick={() => handleEnterWorkspace(selected.company._id)}
+            >
+              Enter Workspace
+            </Button>
+          )}
           <Button onClick={() => setSelected(null)}>Close</Button>
         </DialogActions>
       </Dialog>

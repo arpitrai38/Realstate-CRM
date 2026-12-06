@@ -25,6 +25,7 @@ const LeadsPage = lazy(() => import('./pages/LeadsPage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const MarketingPage = lazy(() => import('./pages/MarketingPage.jsx'))
 const OwnersPage = lazy(() => import('./pages/OwnersPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const PropertiesPage = lazy(() => import('./pages/PropertiesPage.jsx'))
 const RegisterCompanyPage = lazy(() => import('./pages/RegisterCompanyPage.jsx'))
 const RegisterCustomerPage = lazy(() => import('./pages/RegisterCustomerPage.jsx'))
@@ -92,6 +93,7 @@ function App() {
             <Route path="/ai-assistant" element={<ProtectedPage><AiAssistantPage /></ProtectedPage>} />
             <Route path="/reports" element={<ProtectedPage><ReportsPage /></ProtectedPage>} />
             <Route path="/portal" element={<ProtectedPage allowedRoles={['customer']}><CustomerPortalPage /></ProtectedPage>} />
+            <Route path="/profile" element={<ProtectedPage><ProfilePage /></ProtectedPage>} />
             <Route path="/super-admin/companies" element={<ProtectedPage allowedRoles={['super_admin']}><SuperAdminCompaniesPage /></ProtectedPage>} />
             <Route path="/super-admin/saas" element={<ProtectedPage allowedRoles={['super_admin']}><SuperAdminSaaSPage /></ProtectedPage>} />
             <Route path="/company" element={<ProtectedPage><CompanyProfilePage /></ProtectedPage>} />

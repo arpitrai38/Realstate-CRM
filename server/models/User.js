@@ -66,6 +66,11 @@ const userSchema = new mongoose.Schema(
       ref: 'Role',
       default: null,
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     isActive: {
       type: Boolean,
       default: true,

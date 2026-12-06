@@ -1,5 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 const STORAGE_KEY = 'estateflow_auth_tokens'
+const SA_BACKUP_KEY = 'estateflow_superadmin_backup_tokens'
 
 export function getStoredTokens() {
   try {
@@ -16,6 +17,23 @@ export function setStoredTokens(tokens) {
     return
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tokens))
+}
+
+export function getBackupSuperAdminTokens() {
+  try {
+    const raw = localStorage.getItem(SA_BACKUP_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+export function setBackupSuperAdminTokens(tokens) {
+  if (!tokens) {
+    localStorage.removeItem(SA_BACKUP_KEY)
+    return
+  }
+  localStorage.setItem(SA_BACKUP_KEY, JSON.stringify(tokens))
 }
 
 let refreshPromise = null
@@ -83,12 +101,19 @@ export const getHealth = () => apiRequest('/health', {}, { skipAuth: true })
 
 export const authApi = {
   listPublicCompanies: () => apiRequest('/auth/public-companies', {}, { skipAuth: true }),
+  getPublicStats: () => apiRequest('/auth/public-stats', {}, { skipAuth: true }),
   login: (payload) =>
     apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(payload) }, { skipAuth: true }),
   registerCompany: (payload) =>
     apiRequest(
       '/auth/register-company',
-      { method: 'POST', body: JSON.stringify(payload) },
+      { method: 'POST', body: payload instanceof FormData ? payload : JSON.stringify(payload) },
+      { skipAuth: true },
+    ),
+  verifyPendingCompany: (payload) =>
+    apiRequest(
+      '/auth/verify-company-documents',
+      { method: 'POST', body: payload instanceof FormData ? payload : JSON.stringify(payload) },
       { skipAuth: true },
     ),
   registerCustomer: (payload) =>
@@ -98,6 +123,15 @@ export const authApi = {
       { skipAuth: true },
     ),
   me: () => apiRequest('/auth/me'),
+  updateProfile: (payload) =>
+    apiRequest('/auth/me', { method: 'PUT', body: JSON.stringify(payload) }),
+  uploadAvatar: (file) => {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    return apiRequest('/auth/me/avatar', { method: 'POST', body: formData })
+  },
+  changePassword: (payload) =>
+    apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
   getSessions: () => apiRequest('/auth/sessions'),
   toggleTwoFactor: (enabled) =>
     apiRequest('/auth/2fa/toggle', { method: 'POST', body: JSON.stringify({ enabled }) }),
@@ -129,6 +163,10 @@ export const superAdminApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  impersonateCompany: (id) =>
+    apiRequest(`/super-admin/companies/${id}/impersonate`, {
+      method: 'POST',
+    }),
   listTransactions: () => apiRequest('/super-admin/transactions'),
   listTickets: (status = '') =>
     apiRequest(`/super-admin/tickets${status ? `?status=${status}` : ''}`),
@@ -148,6 +186,8 @@ export const rolesApi = {
   listCustom: () => apiRequest('/roles'),
   createCustom: (payload) =>
     apiRequest('/roles', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCustom: (id, payload) =>
+    apiRequest(`/roles/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteCustom: (id) => apiRequest(`/roles/${id}`, { method: 'DELETE' }),
 }
 

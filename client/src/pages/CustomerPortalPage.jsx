@@ -21,14 +21,29 @@ import {
 } from '@mui/material'
 import FavoriteIcon from '@mui/icons-material/Favorite'
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder'
+import { useSearchParams } from 'react-router-dom'
 import { portalApi } from '../api/client.js'
 
 export default function CustomerPortalPage() {
+  const [searchParams] = useSearchParams()
   const [tab, setTab] = useState(0)
   const [properties, setProperties] = useState([])
   const [favourites, setFavourites] = useState([])
   const [overview, setOverview] = useState({ inquiries: [], visits: [], bookings: [], payments: [], tickets: [] })
-  const [filters, setFilters] = useState({ search: '', city: '', propertyType: '' })
+  const [filters, setFilters] = useState(() => ({
+    search: searchParams.get('search') || '',
+    city: '',
+    propertyType: '',
+  }))
+
+  useEffect(() => {
+    const q = searchParams.get('search')
+    if (q !== null) {
+      const timer = setTimeout(() => setFilters((p) => ({ ...p, search: q })), 0)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [searchParams])
   const [visitDialog, setVisitDialog] = useState({ open: false, property: null, scheduledAt: '' })
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'Property', description: '' })
   const [error, setError] = useState('')
@@ -56,57 +71,77 @@ export default function CustomerPortalPage() {
   }, [loadAll])
 
   const handleToggleFav = async (propertyId) => {
-    const res = await portalApi.toggleFavourite(propertyId)
-    setFavourites(res.favourites || [])
+    setError('')
+    try {
+      const res = await portalApi.toggleFavourite(propertyId)
+      setFavourites(res.favourites || [])
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleInquiry = async (property) => {
-    await portalApi.submitInquiry({
-      propertyId: property._id,
-      preferredLocation: property.location,
-      preferredCity: property.city,
-      preferredPinCode: property.pinCode,
-      budget: property.price,
-      notes: `Portal inquiry for ${property.title}`,
-    })
-    setSuccess(`Inquiry sent for ${property.title}.`)
-    await loadAll()
+    setError('')
+    setSuccess('')
+    try {
+      await portalApi.submitInquiry({
+        propertyId: property._id,
+        preferredLocation: property.location,
+        preferredCity: property.city,
+        preferredPinCode: property.pinCode,
+        budget: property.price,
+        notes: `Portal inquiry for ${property.title}`,
+      })
+      setSuccess(`Inquiry sent for ${property.title}.`)
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleRequestVisit = async (e) => {
     e.preventDefault()
-    await portalApi.requestSiteVisit({
-      propertyId: visitDialog.property._id,
-      scheduledAt: visitDialog.scheduledAt,
-    })
-    setVisitDialog({ open: false, property: null, scheduledAt: '' })
-    setSuccess('Site visit requested!')
-    await loadAll()
+    setError('')
+    setSuccess('')
+    try {
+      await portalApi.requestSiteVisit({
+        propertyId: visitDialog.property._id,
+        scheduledAt: visitDialog.scheduledAt,
+      })
+      setVisitDialog({ open: false, property: null, scheduledAt: '' })
+      setSuccess('Site visit requested!')
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleRaiseTicket = async (e) => {
     e.preventDefault()
-    await portalApi.raiseTicket(ticketForm)
-    setTicketForm({ subject: '', category: 'Property', description: '' })
-    setSuccess('Support ticket raised.')
-    await loadAll()
+    setError('')
+    setSuccess('')
+    try {
+      await portalApi.raiseTicket(ticketForm)
+      setTicketForm({ subject: '', category: 'Property', description: '' })
+      setSuccess('Support ticket raised.')
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Customer Self-Service Portal
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Browse verified properties, save favourites, schedule visits, and track bookings & payments.
         </Typography>
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
       {success && <Alert severity="success">{success}</Alert>}
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         <Tab label={`Browse Properties (${properties.length})`} />
         <Tab label={`Favourites (${favourites.length})`} />
         <Tab label="My Inquiries & Visits" />
@@ -128,22 +163,22 @@ export default function CustomerPortalPage() {
                 <Grid size={{ xs: 12, sm: 6, md: 4 }} key={p._id}>
                   <Card variant="outlined">
                     <CardContent>
-                      <Stack direction="row" justifyContent="space-between" alignItems="center">
-                        <Typography variant="h6" color="primary.main" fontWeight={700}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700 }}>
                           ₹{Number(p.price).toLocaleString('en-IN')}
                         </Typography>
                         <IconButton color={isFav ? 'error' : 'default'} onClick={() => handleToggleFav(p._id)}>
                           {isFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
                         </IconButton>
                       </Stack>
-                      <Typography variant="subtitle1" fontWeight={700}>{p.title}</Typography>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{p.title}</Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                         {p.location}{p.city ? `, ${p.city}` : ''}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" display="block" mb={2}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
                         {p.bhk} BHK · {p.superBuiltUpArea || p.areaSqFt || 0} sqft · {p.transactionType}
                       </Typography>
-                      <Stack direction="row" spacing={1}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                         <Button size="small" variant="outlined" onClick={() => handleInquiry(p)}>
                           Send Inquiry
                         </Button>
@@ -175,15 +210,15 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>My Inquiries</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>My Inquiries</Typography>
                 <Stack spacing={1}>
                   {overview.inquiries.map((inq) => (
-                    <Stack key={inq._id} direction="row" justifyContent="space-between">
+                    <Stack key={inq._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">{inq.interestedProperty?.title || inq.preferredLocation || inq.leadCode}</Typography>
                       <Chip size="small" label={inq.status} />
                     </Stack>
                   ))}
-                  {overview.inquiries.length === 0 && <Typography variant="body2" color="text.secondary">No inquiries yet.</Typography>}
+                  {overview.inquiries.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No inquiries yet.</Typography>}
                 </Stack>
               </CardContent>
             </Card>
@@ -191,15 +226,15 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>My Site Visits</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>My Site Visits</Typography>
                 <Stack spacing={1}>
                   {overview.visits.map((v) => (
-                    <Stack key={v._id} direction="row" justifyContent="space-between">
+                    <Stack key={v._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">{v.propertyId?.title} · {new Date(v.scheduledAt).toLocaleString()}</Typography>
                       <Chip size="small" label={v.status} />
                     </Stack>
                   ))}
-                  {overview.visits.length === 0 && <Typography variant="body2" color="text.secondary">No site visits requested yet.</Typography>}
+                  {overview.visits.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No site visits requested yet.</Typography>}
                 </Stack>
               </CardContent>
             </Card>
@@ -212,15 +247,15 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>My Bookings</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>My Bookings</Typography>
                 <Stack spacing={1}>
                   {overview.bookings.map((b) => (
-                    <Stack key={b._id} direction="row" justifyContent="space-between">
+                    <Stack key={b._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">{b.bookingCode} · {b.propertyId?.title}</Typography>
                       <Chip size="small" label={`${b.status} (₹${Number(b.finalPayableAmount).toLocaleString('en-IN')})`} />
                     </Stack>
                   ))}
-                  {overview.bookings.length === 0 && <Typography variant="body2" color="text.secondary">No bookings yet.</Typography>}
+                  {overview.bookings.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No bookings yet.</Typography>}
                 </Stack>
               </CardContent>
             </Card>
@@ -228,15 +263,15 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 6 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>My Payments & Receipts</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>My Payments & Receipts</Typography>
                 <Stack spacing={1}>
                   {overview.payments.map((p) => (
-                    <Stack key={p._id} direction="row" justifyContent="space-between">
+                    <Stack key={p._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">{p.paymentCode} ({p.paymentType})</Typography>
                       <Chip size="small" label={`${p.status} · ₹${Number(p.totalWithGst).toLocaleString('en-IN')}`} />
                     </Stack>
                   ))}
-                  {overview.payments.length === 0 && <Typography variant="body2" color="text.secondary">No payments yet.</Typography>}
+                  {overview.payments.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No payments yet.</Typography>}
                 </Stack>
               </CardContent>
             </Card>
@@ -249,7 +284,7 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 5 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>Raise Support Ticket</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>Raise Support Ticket</Typography>
                 <Box component="form" onSubmit={handleRaiseTicket}>
                   <Stack spacing={2}>
                     <TextField label="Subject" required value={ticketForm.subject} onChange={(e) => setTicketForm((p) => ({ ...p, subject: e.target.value }))} />
@@ -268,15 +303,15 @@ export default function CustomerPortalPage() {
           <Grid size={{ xs: 12, md: 7 }}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>My Tickets</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>My Tickets</Typography>
                 <Stack spacing={1}>
                   {overview.tickets.map((t) => (
-                    <Stack key={t._id} direction="row" justifyContent="space-between">
+                    <Stack key={t._id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                       <Typography variant="body2">{t.ticketCode}: {t.subject}</Typography>
                       <Chip size="small" label={t.status} />
                     </Stack>
                   ))}
-                  {overview.tickets.length === 0 && <Typography variant="body2" color="text.secondary">No tickets raised yet.</Typography>}
+                  {overview.tickets.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No tickets raised yet.</Typography>}
                 </Stack>
               </CardContent>
             </Card>

@@ -22,7 +22,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { branchesApi, employeesApi } from '../api/client.js'
+import AddIcon from '@mui/icons-material/Add'
+import { branchesApi, employeesApi, rolesApi } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
 
 const EMPLOYEE_ROLES = [
@@ -39,6 +40,7 @@ const EMPTY_EMP = {
   phone: '',
   password: '',
   role: 'sales_executive',
+  customRoleId: '',
   branchId: '',
   department: 'Sales',
   designation: 'Sales Executive',
@@ -51,6 +53,7 @@ export default function EmployeesPage() {
   const { hasPermission } = useAuth()
   const [employees, setEmployees] = useState([])
   const [branches, setBranches] = useState([])
+  const [customRoles, setCustomRoles] = useState([])
   const [search, setSearch] = useState('')
   const [openForm, setOpenForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -61,12 +64,14 @@ export default function EmployeesPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [empList, branchList] = await Promise.all([
+      const [empList, branchList, customRoleList] = await Promise.all([
         employeesApi.list(search ? { search } : {}),
         branchesApi.list().catch(() => []),
+        rolesApi.listCustom().catch(() => []),
       ])
       setEmployees(empList)
       setBranches(branchList)
+      setCustomRoles(customRoleList)
     } catch (err) {
       setError(err.message)
     }
@@ -93,6 +98,7 @@ export default function EmployeesPage() {
       phone: emp.phone || '',
       password: '',
       role: emp.role,
+      customRoleId: emp.customRoleId || '',
       branchId: emp.branchId?._id || emp.branchId || '',
       department: emp.department || 'Sales',
       designation: emp.designation || '',
@@ -108,14 +114,17 @@ export default function EmployeesPage() {
     setError('')
     setSuccess('')
     try {
+      const normalizedPayload = {
+        ...form,
+        customRoleId: form.customRoleId || null,
+      }
       if (editingId) {
-        const payload = { ...form }
-        delete payload.password
-        delete payload.email
-        await employeesApi.update(editingId, payload)
+        delete normalizedPayload.password
+        delete normalizedPayload.email
+        await employeesApi.update(editingId, normalizedPayload)
         setSuccess('Employee updated.')
       } else {
-        await employeesApi.create(form)
+        await employeesApi.create(normalizedPayload)
         setSuccess('Employee created.')
       }
       setOpenForm(false)
@@ -126,36 +135,47 @@ export default function EmployeesPage() {
   }
 
   return (
-    <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>
-            Employee & User Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage staff profiles, roles, branches, sales targets, and commission rates.
-          </Typography>
-        </Box>
-        {hasPermission('employees', 'create') && (
-          <Button variant="contained" onClick={openCreate}>
-            Add Employee
-          </Button>
-        )}
-      </Stack>
-
+    <Stack spacing={2.5}>
       {error && <Alert severity="error">{error}</Alert>}
       {success && <Alert severity="success">{success}</Alert>}
 
-      <TextField
-        label="Search by name, email, or employee code"
-        size="small"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ maxWidth: 340 }}
-      />
-
       <Card variant="outlined">
-        <CardContent sx={{ p: 0, overflowX: 'auto' }}>
+        <CardContent sx={{ p: { xs: 2, sm: 2.5 }, pb: 2 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                Employee & User Management
+              </Typography>
+            </Box>
+            {hasPermission('employees', 'create') && (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<AddIcon />}
+                onClick={openCreate}
+                sx={{
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                }}
+              >
+                Add Employee
+              </Button>
+            )}
+          </Stack>
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5 }}>
+            <TextField
+              label="Search by name, email, or employee code"
+              size="small"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 340 } }}
+            />
+            <Chip size="small" variant="outlined" label={`${employees.length} Employees`} sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' } }} />
+          </Stack>
+        </CardContent>
+        <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -172,22 +192,36 @@ export default function EmployeesPage() {
               {employees.map((emp) => (
                 <TableRow key={emp.id} hover>
                   <TableCell>
-                    <Stack direction="row" spacing={1.5} alignItems="center">
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                       <Avatar src={emp.profilePhotoUrl || undefined} sx={{ width: 32, height: 32 }}>
                         {emp.name?.[0]}
                       </Avatar>
                       <Box>
-                        <Typography variant="body2" fontWeight={600}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {emp.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                           {emp.email}
                         </Typography>
                       </Box>
                     </Stack>
                   </TableCell>
                   <TableCell>{emp.employeeCode || '—'}</TableCell>
-                  <TableCell>{emp.role.replace('_', ' ')}</TableCell>
+                  <TableCell>
+                    <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                      <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                        {emp.role.replace('_', ' ')}
+                      </Typography>
+                      {emp.customRoleName && (
+                        <Chip
+                          size="small"
+                          label={`Custom: ${emp.customRoleName}`}
+                          color="primary"
+                          variant="outlined"
+                        />
+                      )}
+                    </Stack>
+                  </TableCell>
                   <TableCell>{emp.branchId?.name || 'Unassigned'}</TableCell>
                   <TableCell>
                     ₹{(emp.monthlyTarget || 0).toLocaleString('en-IN')} · {emp.commissionRate}%
@@ -199,19 +233,52 @@ export default function EmployeesPage() {
                       color={emp.isActive ? 'success' : 'default'}
                     />
                   </TableCell>
-                  <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
+                      sx={{
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        flexWrap: 'nowrap',
+                        '& .MuiButton-root': { minWidth: 'auto', px: 1, whiteSpace: 'nowrap' },
+                      }}
+                    >
                       <Button
                         size="small"
                         onClick={async () => {
-                          const logs = await employeesApi.getActivity(emp.id)
-                          setActivityDialog({ open: true, name: emp.name, logs })
+                          try {
+                            const logs = await employeesApi.getActivity(emp.id)
+                            setActivityDialog({ open: true, name: emp.name, logs })
+                          } catch (err) {
+                            setError(err.message)
+                          }
                         }}
                       >
                         Activity
                       </Button>
                       {hasPermission('employees', 'edit') && (
                         <>
+                          <Button component="label" size="small">
+                            Photo
+                            <input
+                              type="file"
+                              hidden
+                              accept="image/*"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0]
+                                e.target.value = ''
+                                if (!f) return
+                                try {
+                                  await employeesApi.uploadPhoto(emp.id, f)
+                                  setSuccess(`Profile photo updated for ${emp.name}.`)
+                                  await loadData()
+                                } catch (err) {
+                                  setError(err.message)
+                                }
+                              }}
+                            />
+                          </Button>
                           <Button size="small" onClick={() => openEdit(emp)}>
                             Edit
                           </Button>
@@ -219,13 +286,35 @@ export default function EmployeesPage() {
                             size="small"
                             color={emp.isActive ? 'warning' : 'success'}
                             onClick={async () => {
-                              await employeesApi.toggleStatus(emp.id, !emp.isActive)
-                              await loadData()
+                              try {
+                                await employeesApi.toggleStatus(emp.id, !emp.isActive)
+                                setSuccess(`Employee ${emp.isActive ? 'disabled' : 'enabled'}.`)
+                                await loadData()
+                              } catch (err) {
+                                setError(err.message)
+                              }
                             }}
                           >
                             {emp.isActive ? 'Disable' : 'Enable'}
                           </Button>
                         </>
+                      )}
+                      {hasPermission('employees', 'delete') && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            try {
+                              await employeesApi.remove(emp.id)
+                              setSuccess('Employee removed.')
+                              await loadData()
+                            } catch (err) {
+                              setError(err.message)
+                            }
+                          }}
+                        >
+                          Delete
+                        </Button>
                       )}
                     </Stack>
                   </TableCell>
@@ -234,7 +323,7 @@ export default function EmployeesPage() {
               {employees.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No employees found.
                     </Typography>
                   </TableCell>
@@ -242,33 +331,100 @@ export default function EmployeesPage() {
               )}
             </TableBody>
           </Table>
-        </CardContent>
+        </Box>
       </Card>
 
       <Dialog open={openForm} onClose={() => setOpenForm(false)} fullWidth maxWidth="sm">
         <DialogTitle>{editingId ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
-        <Box component="form" onSubmit={handleSubmit}>
+        <Box component="form" autoComplete="off" onSubmit={handleSubmit}>
           <DialogContent>
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField label="Full Name" required fullWidth value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+                <TextField label="Full Name" name="emp_full_name" autoComplete="off" required fullWidth value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField label="Email" type="email" required disabled={Boolean(editingId)} fullWidth value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                <TextField
+                  label="Email"
+                  name="emp_email_new"
+                  type="email"
+                  autoComplete="off"
+                  required
+                  disabled={Boolean(editingId)}
+                  fullWidth
+                  value={form.email}
+                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                  inputProps={
+                    editingId
+                      ? undefined
+                      : {
+                          readOnly: true,
+                          onFocus: (e) => {
+                            e.target.readOnly = false
+                          },
+                        }
+                  }
+                />
               </Grid>
               {!editingId && (
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField label="Initial Password" type="password" required fullWidth value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />
+                  <TextField
+                    label="Initial Password"
+                    name="emp_initial_secret"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    fullWidth
+                    value={form.password}
+                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                    inputProps={{
+                      readOnly: true,
+                      onFocus: (e) => {
+                        e.target.readOnly = false
+                      },
+                    }}
+                  />
                 </Grid>
               )}
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField label="Phone" fullWidth value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
+                <TextField label="Phone" name="emp_phone_new" autoComplete="off" fullWidth value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField select label="Role" fullWidth value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}>
+                <TextField select label="Base Role" fullWidth value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}>
                   {EMPLOYEE_ROLES.map((r) => (
                     <MenuItem key={r.value} value={r.value}>
                       {r.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Custom Role (Optional)"
+                  fullWidth
+                  value={form.customRoleId}
+                  helperText={
+                    form.customRoleId
+                      ? 'Custom role permissions will override the Base Role'
+                      : 'Leave empty to use Base Role defaults'
+                  }
+                  onChange={(e) => {
+                    const nextCustomId = e.target.value
+                    const matched = customRoles.find((r) => r._id === nextCustomId)
+                    setForm((p) => ({
+                      ...p,
+                      customRoleId: nextCustomId,
+                      role:
+                        matched && EMPLOYEE_ROLES.some((er) => er.value === matched.baseRole)
+                          ? matched.baseRole
+                          : p.role,
+                    }))
+                  }}
+                >
+                  <MenuItem value="">None (Use Base Role defaults)</MenuItem>
+                  {customRoles.map((r) => (
+                    <MenuItem key={r._id} value={r._id}>
+                      {r.name} (Base: {r.baseRole.replace('_', ' ')})
                     </MenuItem>
                   ))}
                 </TextField>
@@ -307,21 +463,48 @@ export default function EmployeesPage() {
       </Dialog>
 
       <Dialog open={activityDialog.open} onClose={() => setActivityDialog({ open: false, name: '', logs: [] })} fullWidth maxWidth="sm">
-        <DialogTitle>{activityDialog.name} — Recent Activity</DialogTitle>
-        <DialogContent>
-          <Stack spacing={1} sx={{ mt: 1 }}>
+        <DialogTitle sx={{ fontWeight: 700 }}>{activityDialog.name} — Recent Activity</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={1.25}>
             {activityDialog.logs.map((log) => (
-              <Stack key={log._id} direction="row" justifyContent="space-between" sx={{ py: 0.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="body2">
-                  {log.action} ({log.module})
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {new Date(log.createdAt).toLocaleString()}
+              <Stack
+                key={log._id}
+                direction={{ xs: 'column', sm: 'row' }}
+                sx={{
+                  justifyContent: 'space-between',
+                  alignItems: { sm: 'center' },
+                  gap: 1,
+                  p: 1.25,
+                  borderRadius: 2,
+                  bgcolor: '#f8fafc',
+                  border: '1px solid #edf0f5',
+                }}
+              >
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                  <Chip
+                    size="small"
+                    label={log.module || 'system'}
+                    color="primary"
+                    variant="outlined"
+                    sx={{ textTransform: 'capitalize', flexShrink: 0 }}
+                  />
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {String(log.action || '').replaceAll('_', ' ')}
+                  </Typography>
+                </Stack>
+                <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  {new Date(log.createdAt).toLocaleString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </Typography>
               </Stack>
             ))}
             {activityDialog.logs.length === 0 && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: 'text.secondary', py: 2, textAlign: 'center' }}>
                 No activity logs recorded yet.
               </Typography>
             )}

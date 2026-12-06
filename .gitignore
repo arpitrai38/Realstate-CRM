@@ -16,11 +16,14 @@ dist-ssr
 server/uploads/*
 !server/uploads/.gitkeep
 
-# Environment variables
+# Environment variables & secrets
 .env
 .env.*
 !.env.example
 *.local
+*.pem
+*.key
+*.secret
 
 # Editor directories and files
 .vscode/*

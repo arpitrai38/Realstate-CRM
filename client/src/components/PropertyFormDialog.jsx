@@ -225,7 +225,7 @@ export default function PropertyFormDialog({
                   onChange={(e) => setFiles(Array.from(e.target.files || []))}
                 />
               </Button>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Max 5MB per image (JPG, PNG, WEBP)
               </Typography>
             </Grid>

@@ -3,6 +3,7 @@ import AuditLog from '../models/AuditLog.js'
 import Branch from '../models/Branch.js'
 import Company from '../models/Company.js'
 import EmployeeProfile from '../models/EmployeeProfile.js'
+import Role from '../models/Role.js'
 import User from '../models/User.js'
 import { logAudit } from '../utils/auditLogger.js'
 
@@ -15,13 +16,18 @@ const EMPLOYEE_ROLES = [
 ]
 
 function formatEmployee(user, profile) {
+  const customRoleObj =
+    user.customRoleId && typeof user.customRoleId === 'object' && user.customRoleId.name
+      ? user.customRoleId
+      : null
   return {
     id: user._id,
     name: user.name,
     email: user.email,
     phone: user.phone,
     role: user.role,
-    customRoleId: user.customRoleId,
+    customRoleId: customRoleObj ? customRoleObj._id : user.customRoleId || null,
+    customRoleName: customRoleObj?.name || '',
     companyId: user.companyId,
     branchId: profile?.branchId || user.branchId || null,
     isActive: user.isActive,
@@ -59,7 +65,9 @@ export async function listEmployees(req, res, next) {
       userFilter.isActive = req.query.isActive === 'true'
     }
 
-    const users = await User.find(userFilter).sort({ createdAt: -1 })
+    const users = await User.find(userFilter)
+      .populate('customRoleId', 'name baseRole')
+      .sort({ createdAt: -1 })
     const userIds = users.map((u) => u._id)
     const profiles = await EmployeeProfile.find({ userId: { $in: userIds } }).populate(
       'branchId',
@@ -158,6 +166,18 @@ export async function createEmployee(req, res, next) {
       }
     }
 
+    if (customRoleId) {
+      const validCustomRole = await Role.exists({
+        _id: customRoleId,
+        companyId,
+        isActive: true,
+      })
+      if (!validCustomRole) {
+        res.status(400)
+        throw new Error('Selected custom role does not belong to this company')
+      }
+    }
+
     const generatedCode =
       employeeCode?.trim().toUpperCase() || `EMP-${Date.now().toString().slice(-5)}`
 
@@ -239,7 +259,22 @@ export async function updateEmployee(req, res, next) {
       }
       user.role = role
     }
-    if (customRoleId !== undefined) user.customRoleId = customRoleId || null
+    if (customRoleId !== undefined) {
+      if (customRoleId) {
+        const validCustomRole = await Role.exists({
+          _id: customRoleId,
+          companyId: user.companyId,
+          isActive: true,
+        })
+        if (!validCustomRole) {
+          res.status(400)
+          throw new Error('Selected custom role does not belong to this company')
+        }
+        user.customRoleId = customRoleId
+      } else {
+        user.customRoleId = null
+      }
+    }
     if (branchId !== undefined && !req.permissions?.branchLevelOnly) {
       if (branchId) {
         const validBranch = await Branch.exists({ _id: branchId, companyId: user.companyId })

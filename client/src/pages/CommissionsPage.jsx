@@ -97,13 +97,10 @@ export default function CommissionsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Sales & Commission Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Calculate fixed/percentage commissions, manage payouts, and track executive sales rankings.
           </Typography>
         </Box>
         {hasPermission('commissions', 'create') && (
@@ -126,10 +123,10 @@ export default function CommissionsPage() {
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {kpi.label}
                 </Typography>
-                <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5 }}>
+                <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5 }}>
                   {kpi.value}
                 </Typography>
               </CardContent>
@@ -157,8 +154,8 @@ export default function CommissionsPage() {
                   {commissions.map((c) => (
                     <TableRow key={c._id} hover>
                       <TableCell>
-                        <Typography variant="body2" fontWeight={700}>{c.bookingId?.bookingCode}</Typography>
-                        <Typography variant="caption" color="text.secondary">{c.propertyId?.title}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{c.bookingId?.bookingCode}</Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{c.propertyId?.title}</Typography>
                       </TableCell>
                       <TableCell>{c.salesExecutiveId?.name}</TableCell>
                       <TableCell>
@@ -170,14 +167,19 @@ export default function CommissionsPage() {
                         <Chip size="small" label={c.status} color={COMM_COLOR[c.status] || 'default'} />
                       </TableCell>
                       <TableCell align="right">
-                        <Stack direction="row" spacing={1} justifyContent="flex-end">
+                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
                           {c.status === 'Pending Approval' && hasPermission('commissions', 'approve') && (
                             <Button
                               size="small"
                               variant="outlined"
                               onClick={async () => {
-                                await commissionsApi.approve(c._id)
-                                await loadAll()
+                                try {
+                                  await commissionsApi.approve(c._id)
+                                  setSuccess('Commission approved.')
+                                  await loadAll()
+                                } catch (err) {
+                                  setError(err.message)
+                                }
                               }}
                             >
                               Approve
@@ -189,8 +191,13 @@ export default function CommissionsPage() {
                               color="success"
                               variant="contained"
                               onClick={async () => {
-                                await commissionsApi.markPaid(c._id)
-                                await loadAll()
+                                try {
+                                  await commissionsApi.markPaid(c._id)
+                                  setSuccess('Commission marked paid.')
+                                  await loadAll()
+                                } catch (err) {
+                                  setError(err.message)
+                                }
                               }}
                             >
                               Mark Paid
@@ -203,7 +210,7 @@ export default function CommissionsPage() {
                   {commissions.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                        <Typography variant="body2" color="text.secondary">No commissions calculated yet.</Typography>
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>No commissions calculated yet.</Typography>
                       </TableCell>
                     </TableRow>
                   )}
@@ -216,7 +223,7 @@ export default function CommissionsPage() {
         <Grid size={{ xs: 12, lg: 4 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
+              <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                 Sales Performance Ranking
               </Typography>
               <Stack spacing={1.25}>
@@ -224,25 +231,23 @@ export default function CommissionsPage() {
                   <Stack
                     key={emp._id}
                     direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    sx={{ py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }}
+                    sx={{ justifyContent: 'space-between', alignItems: 'center', py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }}
                   >
                     <Box>
-                      <Typography variant="body2" fontWeight={600}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         #{idx + 1} {emp.userId?.name || emp.employeeCode}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         Target: ₹{Number(emp.monthlyTarget || 0).toLocaleString('en-IN')}
                       </Typography>
                     </Box>
-                    <Typography variant="body2" fontWeight={700} color="primary.main">
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>
                       ₹{Number(emp.achievedSales || 0).toLocaleString('en-IN')}
                     </Typography>
                   </Stack>
                 ))}
                 {summary.leaderboard.length === 0 && (
-                  <Typography variant="body2" color="text.secondary">No employee sales data yet.</Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>No employee sales data yet.</Typography>
                 )}
               </Stack>
             </CardContent>

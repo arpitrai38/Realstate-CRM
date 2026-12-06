@@ -130,19 +130,20 @@ export default function CustomersPage() {
   }
 
   const openDetails = async (id) => {
-    const res = await customersApi.getDetails(id)
-    setDetails(res)
+    try {
+      const res = await customersApi.getDetails(id)
+      setDetails(res)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Customer Management
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage buyers & tenants, KYC documents, preferences, and communication history.
           </Typography>
         </Box>
         {hasPermission('customers', 'create') && (
@@ -180,8 +181,8 @@ export default function CustomersPage() {
               {customers.map((c) => (
                 <TableRow key={c._id} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>{c.name}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.name}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {c.phone} {c.email ? `· ${c.email}` : ''}
                     </Typography>
                   </TableCell>
@@ -196,10 +197,27 @@ export default function CustomersPage() {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                    <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
                       <Button size="small" onClick={() => openDetails(c._id)}>360° View</Button>
                       {hasPermission('customers', 'edit') && (
                         <Button size="small" onClick={() => openEdit(c)}>Edit</Button>
+                      )}
+                      {hasPermission('customers', 'delete') && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            try {
+                              await customersApi.remove(c._id)
+                              setSuccess('Customer removed.')
+                              await loadCustomers()
+                            } catch (err) {
+                              setError(err.message)
+                            }
+                          }}
+                        >
+                          Delete
+                        </Button>
                       )}
                     </Stack>
                   </TableCell>
@@ -208,7 +226,7 @@ export default function CustomersPage() {
               {customers.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No customers found. Convert a lead or add a customer directly.
                     </Typography>
                   </TableCell>
@@ -273,6 +291,47 @@ export default function CustomersPage() {
                 Phone: {details.customer.phone} · Budget: ₹{Number(details.customer.budget || 0).toLocaleString('en-IN')}
               </Typography>
               <Divider />
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  KYC Documents ({details.customer.kyc?.documents?.length || 0})
+                </Typography>
+                {hasPermission('customers', 'edit') && (
+                  <Button component="label" size="small" variant="outlined">
+                    Upload KYC Doc
+                    <input
+                      type="file"
+                      hidden
+                      accept=".pdf,image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        if (!f) return
+                        try {
+                          await customersApi.uploadDocument(details.customer._id, f, {
+                            title: f.name,
+                            category: 'KYC',
+                          })
+                          setSuccess('Customer KYC document uploaded.')
+                          await openDetails(details.customer._id)
+                        } catch (err) {
+                          setError(err.message)
+                        }
+                      }}
+                    />
+                  </Button>
+                )}
+              </Stack>
+              {(details.customer.kyc?.documents || []).length > 0 && (
+                <Stack spacing={0.5}>
+                  {details.customer.kyc.documents.map((doc, idx) => (
+                    <Stack key={idx} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Typography variant="caption">{doc.title} ({doc.category})</Typography>
+                      <Button size="small" href={doc.fileUrl} target="_blank">View</Button>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
+              <Divider />
               <Stack direction="row" spacing={1}>
                 <TextField
                   size="small"
@@ -285,12 +344,16 @@ export default function CustomersPage() {
                   variant="outlined"
                   onClick={async () => {
                     if (!commNote.trim()) return
-                    await customersApi.addCommunication(details.customer._id, {
-                      channel: 'Note',
-                      summary: commNote,
-                    })
-                    setCommNote('')
-                    await openDetails(details.customer._id)
+                    try {
+                      await customersApi.addCommunication(details.customer._id, {
+                        channel: 'Note',
+                        summary: commNote,
+                      })
+                      setCommNote('')
+                      await openDetails(details.customer._id)
+                    } catch (err) {
+                      setError(err.message)
+                    }
                   }}
                 >
                   Log
@@ -300,7 +363,7 @@ export default function CustomersPage() {
                 {(details.customer.communicationHistory || []).map((entry, idx) => (
                   <Box key={idx} sx={{ p: 1, borderRadius: 2, bgcolor: 'background.default' }}>
                     <Typography variant="body2">{entry.summary}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {entry.channel} · {new Date(entry.loggedAt).toLocaleString()}
                     </Typography>
                   </Box>

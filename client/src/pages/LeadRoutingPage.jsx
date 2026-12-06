@@ -158,11 +158,8 @@ export default function LeadRoutingPage() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Smart Location-Based Lead Routing
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Routes leads to the nearest eligible office of your company using real GPS or geocoded PIN/city, checking working hours and lead capacity.
         </Typography>
       </Box>
 
@@ -174,7 +171,7 @@ export default function LeadRoutingPage() {
           <Card variant="outlined">
             <CardContent>
               <Stack spacing={2}>
-                <Typography variant="h6" fontWeight={600}>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
                   Auto-Route Lead to Nearest Eligible Branch
                 </Typography>
 
@@ -192,7 +189,7 @@ export default function LeadRoutingPage() {
                   ))}
                 </TextField>
 
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
                   <Button
                     variant="outlined"
                     startIcon={<MyLocationIcon />}
@@ -243,16 +240,16 @@ export default function LeadRoutingPage() {
 
                 {lastResult && (
                   <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: 'background.default' }}>
-                    <Typography variant="subtitle2" fontWeight={700}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                       Result: {lastResult.selectedBranch.name}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       {lastResult.routingLog.reason}
                     </Typography>
                     <Divider sx={{ my: 1 }} />
                     <Stack spacing={0.5}>
                       {(lastResult.routingLog.candidatesEvaluated || []).map((c, idx) => (
-                        <Typography key={idx} variant="caption" color={c.eligible ? 'success.main' : 'text.secondary'}>
+                        <Typography key={idx} variant="caption" sx={{ color: c.eligible ? 'success.main' : 'text.secondary' }}>
                           • {c.branchName}: {c.distanceKm != null ? `${c.distanceKm} km` : 'No coords'} —{' '}
                           {c.eligible ? 'Eligible' : `Skipped (${c.skipReason})`}
                         </Typography>
@@ -268,7 +265,7 @@ export default function LeadRoutingPage() {
         <Grid size={{ xs: 12, lg: 6 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
+              <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                 Manual Lead Transfer
               </Typography>
               <Box component="form" onSubmit={handleManualTransfer}>
@@ -333,18 +330,18 @@ export default function LeadRoutingPage() {
 
       <Card variant="outlined">
         <CardContent>
-          <Typography variant="h6" fontWeight={600} gutterBottom>
+          <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
             Branch Geo-Readiness & Capacity
           </Typography>
           <Grid container spacing={2}>
             {branches.map((b) => (
               <Grid size={{ xs: 12, sm: 6, md: 4 }} key={b._id}>
                 <Box sx={{ p: 2, borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
-                  <Stack direction="row" justifyContent="space-between" mb={0.5}>
-                    <Typography variant="subtitle2" fontWeight={700}>{b.name}</Typography>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{b.name}</Typography>
                     <Chip size="small" label={b.isActive ? 'Active' : 'Inactive'} color={b.isActive ? 'success' : 'default'} />
                   </Stack>
-                  <Typography variant="caption" color="text.secondary" display="block">
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     {b.city} - {b.pinCode} · {b.latitude != null ? `Geo (${b.latitude}, ${b.longitude})` : 'Missing lat/lng'}
                   </Typography>
                   <LinearProgress
@@ -352,7 +349,7 @@ export default function LeadRoutingPage() {
                     variant="determinate"
                     value={Math.min(100, Math.round(((b.currentActiveLeadCount || 0) / Math.max(1, b.maxLeadCapacity)) * 100))}
                   />
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     Capacity: {b.currentActiveLeadCount || 0} / {b.maxLeadCapacity}
                   </Typography>
                 </Box>
@@ -365,7 +362,7 @@ export default function LeadRoutingPage() {
       <Card variant="outlined">
         <CardContent sx={{ p: 0, overflowX: 'auto' }}>
           <Box sx={{ p: 2 }}>
-            <Typography variant="h6" fontWeight={600}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Lead Routing History & Audit Logs
             </Typography>
           </Box>
@@ -401,7 +398,7 @@ export default function LeadRoutingPage() {
               {logs.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
-                    <Typography variant="body2" color="text.secondary">No routing logs yet.</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>No routing logs yet.</Typography>
                   </TableCell>
                 </TableRow>
               )}

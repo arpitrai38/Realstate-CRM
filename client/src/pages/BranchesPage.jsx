@@ -17,6 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import { branchesApi, employeesApi, routingApi } from '../api/client.js'
 import { useAuth } from '../context/useAuth.js'
 
@@ -129,27 +130,36 @@ export default function BranchesPage() {
   }
 
   return (
-    <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>
-            Branches & Offices
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage office geo-coordinates, working hours, branch managers, and lead capacities.
-          </Typography>
-        </Box>
-        {hasPermission('branches', 'create') && (
-          <Button variant="contained" onClick={openCreate}>
-            Add New Office
-          </Button>
-        )}
-      </Stack>
-
+    <Stack spacing={2.5}>
       {error && <Alert severity="error">{error}</Alert>}
       {success && <Alert severity="success">{success}</Alert>}
 
-      <Grid container spacing={2.5}>
+      <Card variant="outlined">
+        <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2.5 }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                Branches & Offices
+              </Typography>
+            </Box>
+            {hasPermission('branches', 'create') && (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<AddIcon />}
+                onClick={openCreate}
+                sx={{
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                }}
+              >
+                Add New Office
+              </Button>
+            )}
+          </Stack>
+
+          <Grid container spacing={2.5}>
         {branches.map((branch) => {
           const usedPct = Math.min(
             100,
@@ -160,12 +170,12 @@ export default function BranchesPage() {
               <Card variant="outlined">
                 <CardContent>
                   <Stack spacing={1.5}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <Box>
-                        <Typography variant="h6" fontWeight={600}>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
                           {branch.name} {branch.code ? `(${branch.code})` : ''}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           {branch.address}, {branch.city} - {branch.pinCode}
                         </Typography>
                       </Box>
@@ -176,7 +186,7 @@ export default function BranchesPage() {
                       />
                     </Stack>
 
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       Manager: {branch.managerId?.name || 'Unassigned'} · Hours:{' '}
                       {branch.workingHours?.start || '09:30'}–{branch.workingHours?.end || '18:30'}
                       {branch.latitude != null && branch.longitude != null
@@ -185,7 +195,7 @@ export default function BranchesPage() {
                     </Typography>
 
                     <Box>
-                      <Stack direction="row" justifyContent="space-between" mb={0.5}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
                         <Typography variant="caption">Active Lead Capacity</Typography>
                         <Typography variant="caption">
                           {branch.currentActiveLeadCount || 0} / {branch.maxLeadCapacity}
@@ -194,12 +204,16 @@ export default function BranchesPage() {
                       <LinearProgress variant="determinate" value={usedPct} />
                     </Box>
 
-                    <Stack direction="row" spacing={1} flexWrap="wrap">
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                       <Button
                         size="small"
                         onClick={async () => {
-                          const res = await branchesApi.getDetails(branch._id)
-                          setDetails(res)
+                          try {
+                            const res = await branchesApi.getDetails(branch._id)
+                            setDetails(res)
+                          } catch (err) {
+                            setError(err.message)
+                          }
                         }}
                       >
                         Performance
@@ -213,13 +227,35 @@ export default function BranchesPage() {
                             size="small"
                             color={branch.isActive ? 'warning' : 'success'}
                             onClick={async () => {
-                              await branchesApi.toggleStatus(branch._id, !branch.isActive)
-                              await loadData()
+                              try {
+                                await branchesApi.toggleStatus(branch._id, !branch.isActive)
+                                setSuccess(`Branch ${branch.isActive ? 'deactivated' : 'activated'}.`)
+                                await loadData()
+                              } catch (err) {
+                                setError(err.message)
+                              }
                             }}
                           >
                             {branch.isActive ? 'Deactivate' : 'Activate'}
                           </Button>
                         </>
+                      )}
+                      {hasPermission('branches', 'delete') && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            try {
+                              await branchesApi.remove(branch._id)
+                              setSuccess('Branch deleted.')
+                              await loadData()
+                            } catch (err) {
+                              setError(err.message)
+                            }
+                          }}
+                        >
+                          Delete
+                        </Button>
                       )}
                     </Stack>
                   </Stack>
@@ -233,7 +269,9 @@ export default function BranchesPage() {
             <Alert severity="info">No branches added yet. Click &quot;Add New Office&quot; to create your first branch.</Alert>
           </Grid>
         )}
-      </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
 
       <Dialog open={openForm} onClose={() => setOpenForm(false)} fullWidth maxWidth="sm">
         <DialogTitle>{editingId ? 'Edit Branch' : 'Add New Office'}</DialogTitle>
@@ -265,7 +303,7 @@ export default function BranchesPage() {
                 <TextField label="Longitude" type="number" inputProps={{ step: 'any' }} fullWidth value={form.longitude} onChange={(e) => setForm((p) => ({ ...p, longitude: e.target.value }))} />
               </Grid>
               <Grid size={{ xs: 12 }}>
-                <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
                   <Button
                     size="small"
                     variant="outlined"

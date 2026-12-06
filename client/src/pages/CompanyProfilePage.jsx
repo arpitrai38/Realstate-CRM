@@ -110,11 +110,8 @@ export default function CompanyProfilePage() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" fontWeight={700}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Company Management & Usage
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Manage company details, GST, branding logo, legal documents, and plan usage limits.
         </Typography>
       </Box>
 
@@ -125,7 +122,7 @@ export default function CompanyProfilePage() {
         <Grid size={{ xs: 12, lg: 7 }}>
           <Card variant="outlined">
             <CardContent>
-              <Stack direction="row" spacing={2} alignItems="center" mb={3}>
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 3 }}>
                 <Avatar
                   src={data?.company?.logoUrl || undefined}
                   sx={{ width: 64, height: 64, bgcolor: 'primary.main' }}
@@ -133,7 +130,7 @@ export default function CompanyProfilePage() {
                   {data?.company?.name?.[0] || 'C'}
                 </Avatar>
                 <Box>
-                  <Typography variant="h6" fontWeight={600}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     {data?.company?.name || 'Company'}
                   </Typography>
                   <Button component="label" size="small" variant="outlined" sx={{ mt: 0.5 }}>
@@ -220,8 +217,8 @@ export default function CompanyProfilePage() {
           <Stack spacing={2.5}>
             <Card variant="outlined">
               <CardContent>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-                  <Typography variant="h6" fontWeight={600}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Subscription Usage
                   </Typography>
                   <Chip size="small" color="primary" label={data?.company?.subscriptionPlan || 'free_trial'} />
@@ -234,9 +231,9 @@ export default function CompanyProfilePage() {
                     { label: 'Leads', used: usage.leads || 0, max: limits.maxLeads || 500 },
                   ].map((item) => (
                     <Box key={item.label}>
-                      <Stack direction="row" justifyContent="space-between" mb={0.5}>
+                      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
                         <Typography variant="body2">{item.label}</Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                           {item.used} / {item.max}
                         </Typography>
                       </Stack>
@@ -252,10 +249,10 @@ export default function CompanyProfilePage() {
 
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
+                <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
                   Company Documents
                 </Typography>
-                <Stack spacing={1.5} mb={2}>
+                <Stack spacing={1.5} sx={{ mb: 2 }}>
                   <TextField
                     size="small"
                     label="Document Title"
@@ -289,15 +286,13 @@ export default function CompanyProfilePage() {
                     <Stack
                       key={doc._id}
                       direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
-                      sx={{ py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }}
+                      sx={{ justifyContent: 'space-between', alignItems: 'center', py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }}
                     >
                       <Box>
-                        <Typography variant="body2" fontWeight={500}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
                           {doc.title}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                           {doc.category}
                         </Typography>
                       </Box>
@@ -309,8 +304,13 @@ export default function CompanyProfilePage() {
                           size="small"
                           color="error"
                           onClick={async () => {
-                            await companyApi.deleteDocument(doc._id)
-                            await loadProfile()
+                            try {
+                              await companyApi.deleteDocument(doc._id)
+                              setSuccess('Document removed.')
+                              await loadProfile()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Remove
@@ -319,7 +319,7 @@ export default function CompanyProfilePage() {
                     </Stack>
                   ))}
                   {(!data?.company?.documents || data.company.documents.length === 0) && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                       No company documents uploaded yet.
                     </Typography>
                   )}

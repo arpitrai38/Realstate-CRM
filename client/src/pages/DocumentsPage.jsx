@@ -92,16 +92,13 @@ export default function DocumentsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Document & Legal Vault
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage registry, ownership, KYC, agreements, version history, expiry alerts, and digital signatures.
-          </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
           <Button variant="outlined" onClick={() => setOpenTemplates(true)}>
             Agreement Templates
           </Button>
@@ -131,8 +128,8 @@ export default function DocumentsPage() {
           <Grid size={{ xs: 6, md: 3 }} key={kpi.label}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>{kpi.label}</Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5 }}>{kpi.value}</Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>{kpi.label}</Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5 }}>{kpi.value}</Typography>
               </CardContent>
             </Card>
           </Grid>
@@ -156,8 +153,8 @@ export default function DocumentsPage() {
               {docs.map((doc) => (
                 <TableRow key={doc._id} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>{doc.title}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{doc.title}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {doc.expiryDate ? `Expires: ${new Date(doc.expiryDate).toLocaleDateString()}` : 'No expiry'}
                     </Typography>
                   </TableCell>
@@ -174,7 +171,7 @@ export default function DocumentsPage() {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
                       <Button size="small" href={doc.fileUrl} target="_blank">Download</Button>
                       <Button component="label" size="small">
                         New Ver
@@ -184,36 +181,85 @@ export default function DocumentsPage() {
                           accept=".pdf,image/*"
                           onChange={async (e) => {
                             const f = e.target.files?.[0]
+                            e.target.value = ''
                             if (!f) return
-                            await documentsApi.uploadVersion(doc._id, f, 'Updated version')
-                            await loadAll()
+                            try {
+                              await documentsApi.uploadVersion(doc._id, f, 'Updated version')
+                              setSuccess('New document version uploaded.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         />
                       </Button>
                       {doc.verificationStatus === 'pending' && hasPermission('documents', 'approve') && (
-                        <Button
-                          size="small"
-                          color="success"
-                          variant="outlined"
-                          onClick={async () => {
-                            await documentsApi.verify(doc._id, 'approved')
-                            await loadAll()
-                          }}
-                        >
-                          Approve
-                        </Button>
+                        <>
+                          <Button
+                            size="small"
+                            color="success"
+                            variant="outlined"
+                            onClick={async () => {
+                              try {
+                                await documentsApi.verify(doc._id, 'approved')
+                                setSuccess('Document approved.')
+                                await loadAll()
+                              } catch (err) {
+                                setError(err.message)
+                              }
+                            }}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            size="small"
+                            color="warning"
+                            onClick={async () => {
+                              try {
+                                await documentsApi.verify(doc._id, 'rejected')
+                                setSuccess('Document rejected.')
+                                await loadAll()
+                              } catch (err) {
+                                setError(err.message)
+                              }
+                            }}
+                          >
+                            Reject
+                          </Button>
+                        </>
                       )}
                       {doc.signatureStatus !== 'signed' && (
                         <Button
                           size="small"
                           variant="outlined"
                           onClick={async () => {
-                            await documentsApi.sign(doc._id)
-                            setSuccess('Digital signature captured.')
-                            await loadAll()
+                            try {
+                              await documentsApi.sign(doc._id)
+                              setSuccess('Digital signature captured.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
                           }}
                         >
                           Sign
+                        </Button>
+                      )}
+                      {hasPermission('documents', 'delete') && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            try {
+                              await documentsApi.remove(doc._id)
+                              setSuccess('Document deleted.')
+                              await loadAll()
+                            } catch (err) {
+                              setError(err.message)
+                            }
+                          }}
+                        >
+                          Delete
                         </Button>
                       )}
                     </Stack>
@@ -223,7 +269,7 @@ export default function DocumentsPage() {
               {docs.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">No documents uploaded yet.</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>No documents uploaded yet.</Typography>
                   </TableCell>
                 </TableRow>
               )}
@@ -274,8 +320,19 @@ export default function DocumentsPage() {
           <Stack spacing={2}>
             {templates.map((t) => (
               <Box key={t.id} sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}>
-                <Typography variant="subtitle2" fontWeight={700}>{t.title}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.body}</Typography>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{t.title}</Typography>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(`${t.title}\n\n${t.body}`)
+                      setSuccess(`Copied "${t.title}" template text.`)
+                    }}
+                  >
+                    Copy
+                  </Button>
+                </Stack>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{t.body}</Typography>
               </Box>
             ))}
           </Stack>

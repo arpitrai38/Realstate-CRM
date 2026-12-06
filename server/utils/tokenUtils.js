@@ -4,13 +4,14 @@ import jwt from 'jsonwebtoken'
 const ACCESS_SECRET = () => process.env.JWT_ACCESS_SECRET || 'estateflow_dev_access_secret_2026'
 const REFRESH_SECRET = () => process.env.JWT_REFRESH_SECRET || 'estateflow_dev_refresh_secret_2026'
 
-export function signAccessToken(user) {
+export function signAccessToken(user, extraClaims = {}) {
   return jwt.sign(
     {
       sub: user._id.toString(),
       role: user.role,
       companyId: user.companyId ? user.companyId.toString() : null,
       branchId: user.branchId ? user.branchId.toString() : null,
+      ...extraClaims,
     },
     ACCESS_SECRET(),
     { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m' },

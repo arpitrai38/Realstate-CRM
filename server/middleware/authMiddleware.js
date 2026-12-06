@@ -53,6 +53,7 @@ export async function protect(req, res, next) {
     req.permissions = await resolveEffectivePermissions(user)
     req.tenantCompanyId = user.companyId || null
     req.tenantBranchId = req.permissions.branchLevelOnly ? user.branchId || null : null
+    req.impersonatedBy = payload.impersonatedBy || null
 
     next()
   } catch (err) {
