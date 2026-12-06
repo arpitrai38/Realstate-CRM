@@ -168,7 +168,7 @@ export default function RegisterCompanyPage() {
           borderBottom: '1px solid #edf0f5',
         }}
       >
-        <Container maxWidth="lg">
+        <Container maxWidth="xl">
           <Stack
             direction="row"
             sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1.25, gap: 1.5, flexWrap: 'wrap' }}
@@ -248,10 +248,10 @@ export default function RegisterCompanyPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ pt: { xs: 2.5, md: 4 } }}>
+      <Container maxWidth="xl" sx={{ pt: { xs: 2.5, md: 3.5 } }}>
         <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
           {/* Left Executive Architectural Onboarding Guide */}
-          <Grid size={{ xs: 12, lg: 4 }}>
+          <Grid size={{ xs: 12, md: 5 }}>
             <Box
               sx={{
                 position: 'relative',
@@ -361,7 +361,7 @@ export default function RegisterCompanyPage() {
           </Grid>
 
           {/* Right Form Card */}
-          <Grid size={{ xs: 12, lg: 8 }}>
+          <Grid size={{ xs: 12, md: 7 }}>
             <Card
               variant="outlined"
               sx={{
