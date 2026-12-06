@@ -11,7 +11,6 @@ import {
   Divider,
   Drawer,
   IconButton,
-  InputAdornment,
   List,
   ListItemButton,
   ListItemIcon,
@@ -20,7 +19,6 @@ import {
   MenuItem,
   Popover,
   Stack,
-  TextField,
   Toolbar,
   Typography,
 } from '@mui/material'
@@ -62,6 +60,7 @@ import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import { getStoredTokens, notificationsApi, superAdminApi } from '../api/client.js'
+import ExecutiveSearchField from './ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
 const DRAWER_WIDTH = 258
@@ -643,48 +642,20 @@ export default function AppShell({ children }) {
           </IconButton>
 
           <Box sx={{ minWidth: 0, flexGrow: 1, maxWidth: { xs: '60%', sm: 460 }, display: { xs: 'none', sm: 'block' } }}>
-            <TextField
+            <ExecutiveSearchField
               inputRef={searchInputRef}
-              size="small"
-              fullWidth
-              placeholder={
+              aria-label={
                 isSuperAdmin
-                  ? 'Search anything... (companies, cities, email)'
+                  ? 'Search companies, cities, or email'
                   : isCustomer
-                    ? 'Search verified properties...'
-                    : 'Search anything... (properties, leads, customers)'
+                    ? 'Search verified properties'
+                    : 'Search properties, leads, or customers'
               }
               value={quickSearch}
               onChange={(e) => setQuickSearch(e.target.value)}
+              onClear={() => setQuickSearch('')}
               onKeyDown={handleQuickSearch}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <Chip
-                      size="small"
-                      label="⌘K"
-                      onClick={() => searchInputRef.current?.focus()}
-                      sx={{
-                        height: 20,
-                        fontSize: '0.68rem',
-                        bgcolor: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        cursor: 'pointer',
-                      }}
-                    />
-                  </InputAdornment>
-                ),
-                sx: {
-                  bgcolor: '#f4f6fa',
-                  borderRadius: 99,
-                  '& fieldset': { borderColor: '#edf0f5' },
-                },
-              }}
+              shortcut="⌘K"
             />
           </Box>
 
@@ -850,22 +821,13 @@ export default function AppShell({ children }) {
         </Toolbar>
         {mobileSearchOpen && (
           <Box sx={{ px: 2, pb: 1.5, display: { xs: 'block', sm: 'none' } }}>
-            <TextField
-              size="small"
-              fullWidth
+            <ExecutiveSearchField
               autoFocus
-              placeholder={isSuperAdmin ? 'Search companies (Enter)...' : 'Search properties, locations (Enter)...'}
+              aria-label={isSuperAdmin ? 'Search companies' : 'Search properties or locations'}
               value={quickSearch}
               onChange={(e) => setQuickSearch(e.target.value)}
+              onClear={() => setQuickSearch('')}
               onKeyDown={handleQuickSearch}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-                sx: { bgcolor: '#f3f6fb', borderRadius: 99, '& fieldset': { borderColor: 'transparent' } },
-              }}
             />
           </Box>
         )}

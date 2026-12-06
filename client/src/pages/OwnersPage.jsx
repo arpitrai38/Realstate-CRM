@@ -23,6 +23,7 @@ import {
   Typography,
 } from '@mui/material'
 import { ownersApi } from '../api/client.js'
+import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
 const EMPTY_OWNER = {
@@ -158,13 +159,25 @@ export default function OwnersPage() {
       {error && <Alert severity="error">{error}</Alert>}
       {success && <Alert severity="success">{success}</Alert>}
 
-      <TextField
-        size="small"
-        label="Search owners by name, phone, or city"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ maxWidth: 340 }}
-      />
+      <Card variant="outlined">
+        <CardContent sx={{ p: { xs: 1.75, sm: 2 } }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5 }}>
+            <ExecutiveSearchField
+              aria-label="Search owners by name, phone, email, or city"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch('')}
+              sx={{ maxWidth: { sm: 420 } }}
+            />
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`${owners.length} Owners`}
+              sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' }, fontWeight: 700 }}
+            />
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Card variant="outlined">
         <CardContent sx={{ p: 0, overflowX: 'auto' }}>

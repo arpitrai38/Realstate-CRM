@@ -245,7 +245,7 @@ export default function AttendanceHrPage() {
                         <Chip size="small" label={lv.status} color={LEAVE_COLORS[lv.status] || 'default'} />
                       </Stack>
                       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                        {lv.startDate} → {lv.endDate} · {lv.reason}
+                        {lv.startDate} to {lv.endDate} · {lv.reason}
                       </Typography>
                       {lv.status === 'pending' && hasPermission('employees', 'approve') && (
                         <Stack direction="row" spacing={1} sx={{ mt: 1 }}>

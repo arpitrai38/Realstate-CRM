@@ -6,6 +6,7 @@ import EmployeeProfile from '../models/EmployeeProfile.js'
 import Role from '../models/Role.js'
 import User from '../models/User.js'
 import { logAudit } from '../utils/auditLogger.js'
+import { assertStrongPassword } from '../utils/passwordUtils.js'
 
 const EMPLOYEE_ROLES = [
   ROLES.COMPANY_ADMIN,
@@ -127,6 +128,8 @@ export async function createEmployee(req, res, next) {
       res.status(400)
       throw new Error('Name, email, and initial password are required')
     }
+
+    assertStrongPassword(res, password, 'Initial password')
 
     if (!EMPLOYEE_ROLES.includes(role)) {
       res.status(400)

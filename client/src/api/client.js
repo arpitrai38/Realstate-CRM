@@ -130,6 +130,7 @@ export const authApi = {
     formData.append('avatar', file)
     return apiRequest('/auth/me/avatar', { method: 'POST', body: formData })
   },
+  removeAvatar: () => apiRequest('/auth/me/avatar', { method: 'DELETE' }),
   changePassword: (payload) =>
     apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
   getSessions: () => apiRequest('/auth/sessions'),

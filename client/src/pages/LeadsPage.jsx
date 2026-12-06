@@ -28,6 +28,7 @@ import {
 import TableRowsIcon from '@mui/icons-material/TableRows'
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban'
 import { branchesApi, employeesApi, leadsApi, propertiesApi, routingApi } from '../api/client.js'
+import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
 const PIPELINE_STAGES = [
@@ -273,11 +274,11 @@ export default function LeadsPage() {
       <Card variant="outlined">
         <CardContent>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' } }}>
-            <TextField
-              size="small"
-              label="Search name, phone, code, location..."
+            <ExecutiveSearchField
+              aria-label="Search lead name, phone, code, or location"
               value={filters.search}
               onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+              onClear={() => setFilters((p) => ({ ...p, search: '' }))}
               sx={{ flexGrow: 1 }}
             />
             <TextField

@@ -1,4 +1,7 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
 import { ROLES } from '../config/roles.js'
+import { UPLOADS_ROOT } from '../middleware/uploadMiddleware.js'
 import Branch from '../models/Branch.js'
 import Company from '../models/Company.js'
 import Customer from '../models/Customer.js'
@@ -7,6 +10,7 @@ import Lead from '../models/Lead.js'
 import Property from '../models/Property.js'
 import User from '../models/User.js'
 import { logAudit } from '../utils/auditLogger.js'
+import { assertStrongPassword } from '../utils/passwordUtils.js'
 import { resolveEffectivePermissions } from '../utils/permissionUtils.js'
 import {
   generateRandomToken,
@@ -80,10 +84,7 @@ export async function registerCompany(req, res, next) {
       throw new Error('Company details, admin details, and password are required')
     }
 
-    if (password.length < 6) {
-      res.status(400)
-      throw new Error('Password must be at least 6 characters')
-    }
+    assertStrongPassword(res, password, 'Admin password')
 
     const effectiveDocNumber = String(verificationDocNumber || gstNumber || '')
       .trim()
@@ -265,6 +266,8 @@ export async function registerCustomer(req, res, next) {
       throw new Error('Company, name, email, phone, and password are required')
     }
 
+    assertStrongPassword(res, password, 'Password')
+
     const company = companyId
       ? await Company.findOne({ _id: companyId, status: 'approved' })
       : await Company.findOne({ slug: String(companySlug).toLowerCase(), status: 'approved' })
@@ -354,7 +357,7 @@ export async function login(req, res, next) {
         res.status(403)
         throw new Error(
           company.status === 'pending'
-            ? 'Company documents are not verified yet. Please verify your business documents on Register Company -> Verify Docs to activate immediately.'
+            ? 'Company documents are not verified yet. Please verify your business documents under Verify Docs on the Register Company page to activate immediately.'
             : `Company status is "${company.status}". Access is restricted.`,
         )
       }
@@ -628,6 +631,21 @@ export async function updateMyProfile(req, res, next) {
   }
 }
 
+async function removeLocalAvatarFile(avatarUrl) {
+  if (!avatarUrl || !avatarUrl.startsWith('/uploads/avatars/')) return
+  const safeName = path.basename(avatarUrl)
+  await fs.unlink(path.join(UPLOADS_ROOT, 'avatars', safeName)).catch(() => {})
+}
+
+async function syncEmployeeAvatar(user, avatarUrl) {
+  if (user && user.companyId && ![ROLES.SUPER_ADMIN, ROLES.CUSTOMER].includes(user.role)) {
+    await EmployeeProfile.findOneAndUpdate(
+      { companyId: user.companyId, userId: user._id },
+      { profilePhotoUrl: avatarUrl },
+    )
+  }
+}
+
 export async function uploadMyAvatar(req, res, next) {
   try {
     if (!req.file) {
@@ -635,6 +653,7 @@ export async function uploadMyAvatar(req, res, next) {
       throw new Error('Profile image file is required')
     }
 
+    const existing = await User.findById(req.user._id).select('avatarUrl')
     const avatarUrl = `/uploads/avatars/${req.file.filename}`
     const user = await User.findByIdAndUpdate(
       req.user._id,
@@ -642,16 +661,47 @@ export async function uploadMyAvatar(req, res, next) {
       { new: true },
     )
 
-    if (user && user.companyId && ![ROLES.SUPER_ADMIN, ROLES.CUSTOMER].includes(user.role)) {
-      await EmployeeProfile.findOneAndUpdate(
-        { companyId: user.companyId, userId: user._id },
-        { profilePhotoUrl: avatarUrl },
-      )
+    await syncEmployeeAvatar(user, avatarUrl)
+    if (existing?.avatarUrl && existing.avatarUrl !== avatarUrl) {
+      await removeLocalAvatarFile(existing.avatarUrl)
     }
 
     res.json({
       message: 'Profile photo updated.',
       avatarUrl,
+      user: formatUserResponse(user),
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function deleteMyAvatar(req, res, next) {
+  try {
+    const existing = await User.findById(req.user._id).select('avatarUrl')
+    const previousAvatar = existing?.avatarUrl || ''
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatarUrl: '' },
+      { new: true },
+    )
+
+    await syncEmployeeAvatar(user, '')
+    await removeLocalAvatarFile(previousAvatar)
+
+    await logAudit({
+      companyId: user?.companyId || null,
+      actorId: req.user._id,
+      actorRole: req.user.role,
+      action: 'AVATAR_REMOVED',
+      module: 'auth',
+      targetId: req.user._id,
+      ipAddress: req.ip,
+    })
+
+    res.json({
+      message: 'Profile photo removed.',
+      avatarUrl: '',
       user: formatUserResponse(user),
     })
   } catch (err) {
@@ -667,10 +717,7 @@ export async function changeMyPassword(req, res, next) {
       throw new Error('Current password and new password are required')
     }
 
-    if (String(newPassword).length < 6) {
-      res.status(400)
-      throw new Error('New password must be at least 6 characters')
-    }
+    assertStrongPassword(res, newPassword, 'New password')
 
     const user = await User.findById(req.user._id).select('+passwordHash')
     if (!user || !(await user.comparePassword(currentPassword))) {
@@ -858,10 +905,7 @@ export async function resetPassword(req, res, next) {
       throw new Error('Reset token and new password are required')
     }
 
-    if (newPassword.length < 6) {
-      res.status(400)
-      throw new Error('Password must be at least 6 characters')
-    }
+    assertStrongPassword(res, newPassword, 'New password')
 
     const tokenHash = hashToken(token)
     const user = await User.findOne({

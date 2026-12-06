@@ -18,7 +18,6 @@ import {
   Typography,
 } from '@mui/material'
 import ApartmentIcon from '@mui/icons-material/Apartment'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import BusinessIcon from '@mui/icons-material/Business'
 import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber'
 import EventAvailableIcon from '@mui/icons-material/EventAvailable'
@@ -167,7 +166,6 @@ function SuperAdminExecutiveView({ user, saOverview, onEnterWorkspace, enteringI
                   component={RouterLink}
                   to="/super-admin/companies"
                   size="small"
-                  endIcon={<ArrowForwardIcon />}
                   sx={{ color: '#ea580c' }}
                 >
                   View All
@@ -263,7 +261,7 @@ function SuperAdminExecutiveView({ user, saOverview, onEnterWorkspace, enteringI
                 </Typography>
               </Box>
             </Stack>
-            <Button component={RouterLink} to="/super-admin/companies" size="small" endIcon={<ArrowForwardIcon />} sx={{ color: '#ea580c' }}>
+            <Button component={RouterLink} to="/super-admin/companies" size="small" sx={{ color: '#ea580c' }}>
               View All
             </Button>
           </Stack>
@@ -347,7 +345,7 @@ function SuperAdminExecutiveView({ user, saOverview, onEnterWorkspace, enteringI
                     Platform Activity & Tickets
                   </Typography>
                 </Stack>
-                <Button component={RouterLink} to="/super-admin/saas" size="small" endIcon={<ArrowForwardIcon />} sx={{ color: '#ea580c' }}>
+                <Button component={RouterLink} to="/super-admin/saas" size="small" sx={{ color: '#ea580c' }}>
                   View All
                 </Button>
               </Stack>
@@ -542,7 +540,7 @@ export default function Dashboard() {
                         Branch Performance
                       </Typography>
                     </Stack>
-                    <Button component={RouterLink} to="/branches" size="small" endIcon={<ArrowForwardIcon />} sx={{ color: '#ea580c' }}>
+                    <Button component={RouterLink} to="/branches" size="small" sx={{ color: '#ea580c' }}>
                       View All
                     </Button>
                   </Stack>
@@ -603,31 +601,41 @@ export default function Dashboard() {
                         Recent Leads & Bookings
                       </Typography>
                     </Stack>
-                    <Button component={RouterLink} to="/leads" size="small" endIcon={<ArrowForwardIcon />} sx={{ color: '#ea580c' }}>
+                    <Button component={RouterLink} to="/leads" size="small" sx={{ color: '#ea580c' }}>
                       View All
                     </Button>
                   </Stack>
                   <Box sx={{ overflowX: 'auto' }}>
-                    <Table size="small">
+                    <Table size="small" sx={{ '& td, & th': { px: 1 } }}>
                       <TableHead>
                         <TableRow>
                           <TableCell>Client</TableCell>
                           <TableCell>Location</TableCell>
-                          <TableCell>Status</TableCell>
+                          <TableCell align="right">Status</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {recentLeads.map((l) => (
                           <TableRow key={l._id} hover>
-                            <TableCell>
+                            <TableCell sx={{ maxWidth: 170 }}>
                               <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{l.name}</Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
                                 {l.interestedProperty?.title || l.preferredLocation || l.leadCode}
                               </Typography>
                             </TableCell>
-                            <TableCell>{l.preferredCity || l.preferredLocation || '—'}</TableCell>
-                            <TableCell>
-                              <Chip size="small" label={l.status} color={l.priority === 'Hot' ? 'error' : 'primary'} variant="outlined" />
+                            <TableCell sx={{ maxWidth: 110 }}>
+                              <Typography variant="body2" noWrap>
+                                {l.preferredCity || l.preferredLocation || '—'}
+                              </Typography>
+                            </TableCell>
+                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                              <Chip
+                                size="small"
+                                label={l.status}
+                                color={l.priority === 'Hot' ? 'error' : 'primary'}
+                                variant="outlined"
+                                sx={{ fontWeight: 600 }}
+                              />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -657,7 +665,7 @@ export default function Dashboard() {
                         Featured Properties
                       </Typography>
                     </Stack>
-                    <Button component={RouterLink} to="/properties" size="small" endIcon={<ArrowForwardIcon />} sx={{ color: '#ea580c' }}>
+                    <Button component={RouterLink} to="/properties" size="small" sx={{ color: '#ea580c' }}>
                       Browse
                     </Button>
                   </Stack>
@@ -673,7 +681,18 @@ export default function Dashboard() {
                             {p.location} {p.city ? `· ${p.city}` : ''}
                           </Typography>
                         </Box>
-                        <Chip size="small" label={`₹${Number(p.price).toLocaleString('en-IN')}`} variant="outlined" />
+                        <Chip
+                          size="small"
+                          label={`₹${Number(p.price).toLocaleString('en-IN')}`}
+                          variant="outlined"
+                          sx={{
+                            flexShrink: 0,
+                            fontWeight: 700,
+                            color: '#ea580c',
+                            bgcolor: '#fff7ed',
+                            borderColor: '#fed7aa',
+                          }}
+                        />
                       </Stack>
                     ))}
                     {recentProperties.length === 0 && (
@@ -698,21 +717,75 @@ export default function Dashboard() {
       )}
 
       {user?.role === 'customer' && (
-        <Card variant="outlined">
-          <CardContent sx={{ p: 3 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>Customer Self-Service Portal</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  Browse verified properties, save favourites, request site visits, and check payment receipts.
-                </Typography>
-              </Box>
-              <Button component={RouterLink} to="/portal" variant="contained" startIcon={<PublicIcon />}>
-                Open Customer Portal
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
+        <Grid container spacing={2.25}>
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <Card variant="outlined" sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.5, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2.5 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 2 }}>
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 800 }}>Customer Self-Service Portal</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      Explore verified properties, schedule site visits, track bookings & raise support tickets.
+                    </Typography>
+                  </Box>
+                  <Button
+                    component={RouterLink}
+                    to="/portal"
+                    variant="contained"
+                    startIcon={<PublicIcon />}
+                    sx={{
+                      flexShrink: 0,
+                      whiteSpace: 'nowrap',
+                      background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                    }}
+                  >
+                    Open Property Marketplace
+                  </Button>
+                </Stack>
+
+                <Grid container spacing={1.5}>
+                  {[
+                    { title: 'Verified Inventory', desc: 'Browse villas, flats, plots & commercial listings', to: '/portal' },
+                    { title: 'My Profile & Preferences', desc: 'Update your phone, city, and preferred property type', to: '/profile' },
+                  ].map((item) => (
+                    <Grid size={{ xs: 12, sm: 6 }} key={item.title}>
+                      <Box
+                        component={RouterLink}
+                        to={item.to}
+                        sx={{
+                          display: 'block',
+                          textDecoration: 'none',
+                          color: 'inherit',
+                          p: 2,
+                          borderRadius: 2.5,
+                          bgcolor: '#f8fafc',
+                          border: '1px solid #edf0f5',
+                          '&:hover': { borderColor: '#fdba74', bgcolor: '#fffaf5' },
+                        }}
+                      >
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                          {item.title}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35 }}>
+                          {item.desc}
+                        </Typography>
+                      </Box>
+                    </Grid>
+                  ))}
+                </Grid>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <PromoUpgradeCard
+              badge="Verified Buyer Access"
+              title="Discover Your Next Dream Property"
+              subtitle="Save your favourite listings, book guided visits, and access GST booking receipts."
+              ctaLabel="Browse Properties"
+              ctaTo="/portal"
+            />
+          </Grid>
+        </Grid>
       )}
     </Stack>
   )

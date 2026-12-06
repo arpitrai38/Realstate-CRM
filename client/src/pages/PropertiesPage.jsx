@@ -42,6 +42,7 @@ import VpnKeyIcon from '@mui/icons-material/VpnKey'
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import { useSearchParams } from 'react-router-dom'
 import { branchesApi, ownersApi, propertiesApi } from '../api/client.js'
+import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import PropertyDetailDialog from '../components/PropertyDetailDialog.jsx'
 import PropertyFormDialog from '../components/PropertyFormDialog.jsx'
 import { EMPTY_PROPERTY_FORM, propertyToForm } from '../utils/propertyForm.js'
@@ -283,12 +284,12 @@ export default function PropertiesPage() {
       <Card variant="outlined">
         <CardContent>
           <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ alignItems: { lg: 'center' } }}>
-            <TextField
-              size="small"
-              label="Search title, ID, city..."
+            <ExecutiveSearchField
+              aria-label="Search property title, ID, locality, or city"
               value={filters.search}
               onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
-              sx={{ flexGrow: 1, minWidth: { xs: '100%', lg: 200 } }}
+              onClear={() => setFilters((p) => ({ ...p, search: '' }))}
+              sx={{ flexGrow: 1, minWidth: { xs: '100%', lg: 220 } }}
             />
             <TextField
               select

@@ -358,7 +358,7 @@ export async function updateLead(req, res, next) {
     if (payload.status && payload.status !== existing.status) {
       existing.activityTimeline.unshift({
         action: 'STAGE_CHANGED',
-        description: `${existing.status} → ${payload.status}${payload.lostReason ? ` (${payload.lostReason})` : ''}`,
+        description: `${existing.status} to ${payload.status}${payload.lostReason ? ` (${payload.lostReason})` : ''}`,
         actorId: req.user._id,
       })
     }
@@ -408,7 +408,7 @@ export async function updateLeadStage(req, res, next) {
     }
     lead.activityTimeline.unshift({
       action: 'STAGE_CHANGED',
-      description: `${prevStatus} → ${status}${lostReason ? ` (${lostReason})` : ''}`,
+      description: `${prevStatus} to ${status}${lostReason ? ` (${lostReason})` : ''}`,
       actorId: req.user._id,
     })
     await lead.save()

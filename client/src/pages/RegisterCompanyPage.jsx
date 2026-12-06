@@ -17,8 +17,6 @@ import {
   Typography,
 } from '@mui/material'
 import ApartmentIcon from '@mui/icons-material/Apartment'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import BusinessIcon from '@mui/icons-material/Business'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import CloudUploadIcon from '@mui/icons-material/CloudUpload'
@@ -27,7 +25,9 @@ import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/client.js'
+import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
+import { evaluatePasswordStrength, getPasswordPolicyError } from '../utils/passwordPolicy.js'
 
 const INITIAL_FORM = {
   companyName: '',
@@ -94,6 +94,13 @@ export default function RegisterCompanyPage() {
     e.preventDefault()
     setError('')
     setSuccess('')
+
+    const pwError = getPasswordPolicyError(form.password, 'Admin password')
+    if (pwError) {
+      setError(pwError)
+      return
+    }
+
     setSubmitting(true)
 
     try {
@@ -152,7 +159,7 @@ export default function RegisterCompanyPage() {
   const step3Done = Boolean(
     form.adminName.trim() &&
       (sameAsCompanyEmail ? form.companyEmail.trim() : form.adminEmail.trim()) &&
-      form.password.length >= 6,
+      evaluatePasswordStrength(form.password).isValid,
   )
 
   return (
@@ -178,9 +185,8 @@ export default function RegisterCompanyPage() {
                 component={RouterLink}
                 to="/home"
                 size="small"
-                startIcon={<ArrowBackIcon fontSize="small" />}
                 sx={{
-                  px: 1.5,
+                  px: 1.75,
                   borderRadius: 99,
                   bgcolor: '#f8fafc',
                   border: '1px solid #e2e8f0',
@@ -559,9 +565,8 @@ export default function RegisterCompanyPage() {
                               <TextField label="Admin Phone" fullWidth value={form.adminPhone} onChange={handleChange('adminPhone')} />
                             </Grid>
                             <Grid size={{ xs: 12, sm: 6 }}>
-                              <TextField
+                              <PasswordStrengthField
                                 label="Admin Password"
-                                type="password"
                                 autoComplete="new-password"
                                 required
                                 fullWidth
@@ -583,7 +588,6 @@ export default function RegisterCompanyPage() {
                             variant="contained"
                             size="large"
                             disabled={submitting}
-                            endIcon={<ArrowForwardIcon />}
                             sx={{
                               px: 3.5,
                               py: 1.25,
@@ -675,7 +679,6 @@ export default function RegisterCompanyPage() {
                               variant="contained"
                               size="large"
                               disabled={submitting}
-                              endIcon={<ArrowForwardIcon />}
                               sx={{
                                 px: 3.5,
                                 borderRadius: 2.5,

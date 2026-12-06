@@ -128,7 +128,7 @@ export default function LeadRoutingPage() {
       setLastResult(res)
       setSuccess(
         `Lead routed to ${res.selectedBranch.name}${
-          res.assignedExecutive ? ` → ${res.assignedExecutive.name}` : ''
+          res.assignedExecutive ? ` (Executive: ${res.assignedExecutive.name})` : ''
         }`,
       )
       await loadAll()

@@ -13,6 +13,8 @@ import {
 } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { authApi } from '../api/client.js'
+import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
+import { getPasswordPolicyError } from '../utils/passwordPolicy.js'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -46,6 +48,11 @@ export default function ForgotPasswordPage() {
     e.preventDefault()
     setError('')
     setMessage('')
+    const pwError = getPasswordPolicyError(newPassword, 'New password')
+    if (pwError) {
+      setError(pwError)
+      return
+    }
     try {
       const res = await authApi.resetPassword({ token, newPassword })
       setMessage(res.message)
@@ -92,9 +99,9 @@ export default function ForgotPasswordPage() {
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
                     />
-                    <TextField
+                    <PasswordStrengthField
                       label="New Password"
-                      type="password"
+                      autoComplete="new-password"
                       required
                       fullWidth
                       value={newPassword}

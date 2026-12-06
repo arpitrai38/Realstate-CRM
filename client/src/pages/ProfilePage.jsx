@@ -14,10 +14,13 @@ import {
   Typography,
 } from '@mui/material'
 import CameraAltIcon from '@mui/icons-material/CameraAlt'
+import DeleteIcon from '@mui/icons-material/Delete'
 import LockResetIcon from '@mui/icons-material/LockReset'
 import SaveIcon from '@mui/icons-material/Save'
 import { authApi } from '../api/client.js'
+import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
+import { getPasswordPolicyError } from '../utils/passwordPolicy.js'
 
 const ROLE_LABELS = {
   super_admin: 'Super Admin',
@@ -51,6 +54,7 @@ export default function ProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false)
   const [savingPw, setSavingPw] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [removingPhoto, setRemovingPhoto] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -132,10 +136,30 @@ export default function ProfilePage() {
     }
   }
 
+  const handleRemoveAvatar = async () => {
+    setError('')
+    setSuccess('')
+    setRemovingPhoto(true)
+    try {
+      await authApi.removeAvatar()
+      await refreshMe()
+      setSuccess('Profile photo removed.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setRemovingPhoto(false)
+    }
+  }
+
   const handlePasswordChange = async (e) => {
     e.preventDefault()
     setError('')
     setSuccess('')
+    const pwError = getPasswordPolicyError(pwForm.newPassword, 'New password')
+    if (pwError) {
+      setError(pwError)
+      return
+    }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
       setError('New password and confirm password do not match.')
       return
@@ -214,16 +238,30 @@ export default function ProfilePage() {
                   )}
                 </Stack>
 
-                <Button
-                  component="label"
-                  variant="outlined"
-                  size="small"
-                  startIcon={<CameraAltIcon />}
-                  disabled={uploadingPhoto}
-                >
-                  {uploadingPhoto ? 'Uploading...' : 'Change Photo'}
-                  <input type="file" hidden accept="image/*" onChange={handleAvatarChange} />
-                </Button>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', flexWrap: 'wrap' }} useFlexGap>
+                  <Button
+                    component="label"
+                    variant="outlined"
+                    size="small"
+                    startIcon={<CameraAltIcon />}
+                    disabled={uploadingPhoto || removingPhoto}
+                  >
+                    {uploadingPhoto ? 'Uploading...' : user?.avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                    <input type="file" hidden accept="image/*" onChange={handleAvatarChange} />
+                  </Button>
+                  {user?.avatarUrl && (
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      size="small"
+                      startIcon={<DeleteIcon />}
+                      disabled={uploadingPhoto || removingPhoto}
+                      onClick={handleRemoveAvatar}
+                    >
+                      {removingPhoto ? 'Removing...' : 'Remove Photo'}
+                    </Button>
+                  )}
+                </Stack>
 
                 <Divider sx={{ width: '100%' }} />
 
@@ -370,9 +408,9 @@ export default function ProfilePage() {
                 <Box component="form" autoComplete="off" onSubmit={handlePasswordChange}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <TextField
+                      <PasswordStrengthField
                         label="Current Password"
-                        type="password"
+                        showRules={false}
                         autoComplete="new-password"
                         required
                         fullWidth
@@ -383,9 +421,8 @@ export default function ProfilePage() {
                       />
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <TextField
+                      <PasswordStrengthField
                         label="New Password"
-                        type="password"
                         autoComplete="new-password"
                         required
                         fullWidth
@@ -396,9 +433,9 @@ export default function ProfilePage() {
                       />
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <TextField
+                      <PasswordStrengthField
                         label="Confirm New Password"
-                        type="password"
+                        showRules={false}
                         autoComplete="new-password"
                         required
                         fullWidth

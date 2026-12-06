@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {
   changeMyPassword,
+  deleteMyAvatar,
   forgotPassword,
   getMe,
   getPublicStats,
@@ -40,6 +41,7 @@ router.post('/reset-password', resetPassword)
 router.get('/me', protect, getMe)
 router.put('/me', protect, updateMyProfile)
 router.post('/me/avatar', protect, avatarUpload.single('avatar'), uploadMyAvatar)
+router.delete('/me/avatar', protect, deleteMyAvatar)
 router.post('/change-password', protect, changeMyPassword)
 router.get('/sessions', protect, getSecuritySessions)
 router.post('/2fa/toggle', protect, toggleTwoFactor)

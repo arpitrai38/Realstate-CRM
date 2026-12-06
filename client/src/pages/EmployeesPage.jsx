@@ -24,7 +24,10 @@ import {
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { branchesApi, employeesApi, rolesApi } from '../api/client.js'
+import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
+import PasswordStrengthField from '../components/PasswordStrengthField.jsx'
 import { useAuth } from '../context/useAuth.js'
+import { getPasswordPolicyError } from '../utils/passwordPolicy.js'
 
 const EMPLOYEE_ROLES = [
   { value: 'company_admin', label: 'Company Admin' },
@@ -124,6 +127,11 @@ export default function EmployeesPage() {
         await employeesApi.update(editingId, normalizedPayload)
         setSuccess('Employee updated.')
       } else {
+        const pwError = getPasswordPolicyError(form.password, 'Initial password')
+        if (pwError) {
+          setError(pwError)
+          return
+        }
         await employeesApi.create(normalizedPayload)
         setSuccess('Employee created.')
       }
@@ -165,12 +173,12 @@ export default function EmployeesPage() {
           </Stack>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1.5 }}>
-            <TextField
-              label="Search by name, email, or employee code"
-              size="small"
+            <ExecutiveSearchField
+              aria-label="Search team by name, email, or employee code"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              sx={{ width: { xs: '100%', sm: 340 } }}
+              onClear={() => setSearch('')}
+              sx={{ width: { xs: '100%', sm: 380 } }}
             />
             <Chip size="small" variant="outlined" label={`${employees.length} Employees`} sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' } }} />
           </Stack>
@@ -367,10 +375,9 @@ export default function EmployeesPage() {
               </Grid>
               {!editingId && (
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
+                  <PasswordStrengthField
                     label="Initial Password"
                     name="emp_initial_secret"
-                    type="password"
                     autoComplete="new-password"
                     required
                     fullWidth

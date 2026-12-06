@@ -17,7 +17,6 @@ import {
 } from '@mui/material'
 import AltRouteIcon from '@mui/icons-material/AltRoute'
 import ApartmentIcon from '@mui/icons-material/Apartment'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import BusinessIcon from '@mui/icons-material/Business'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import HomeWorkIcon from '@mui/icons-material/HomeWork'
@@ -192,7 +191,6 @@ export default function HomePage() {
                 component={RouterLink}
                 to="/register-company"
                 variant="contained"
-                endIcon={<ArrowForwardIcon sx={{ display: { xs: 'none', sm: 'inline-flex' } }} />}
                 sx={{
                   px: { xs: 1.75, sm: 2.25 },
                   borderRadius: 99,
@@ -289,7 +287,6 @@ export default function HomePage() {
                     to="/register-company"
                     variant="contained"
                     size="large"
-                    endIcon={<ArrowForwardIcon />}
                     sx={{
                       px: 3,
                       borderRadius: 2.5,
@@ -541,7 +538,6 @@ export default function HomePage() {
                     to="/register-company"
                     variant="contained"
                     size="small"
-                    endIcon={<ArrowForwardIcon />}
                     sx={{
                       borderRadius: 99,
                       px: 2.25,
@@ -742,9 +738,12 @@ export default function HomePage() {
             </Stack>
           </Stack>
           <Divider sx={{ my: 3.5, borderColor: 'rgba(255,255,255,0.12)' }} />
-          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', gap: 1 }}>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)' }}>
-              © {new Date().getFullYear()} EstateFlow CRM · Multi-Company Real Estate SaaS
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, gap: 1 }}>
+            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.65)' }}>
+              © {new Date().getFullYear()} EstateFlow CRM · Multi-Company Real Estate SaaS · Developed by{' '}
+              <Box component="span" sx={{ color: '#fb923c', fontWeight: 700 }}>
+                Arpit Rai
+              </Box>
             </Typography>
             <Stack direction="row" spacing={2}>
               <Typography component={RouterLink} to="/register-customer" variant="caption" sx={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}>

@@ -14,7 +14,6 @@ import {
   Typography,
 } from '@mui/material'
 import ApartmentIcon from '@mui/icons-material/Apartment'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
@@ -158,9 +157,8 @@ export default function LoginPage() {
                   component={RouterLink}
                   to="/home"
                   size="small"
-                  startIcon={<ArrowBackIcon fontSize="small" />}
                   sx={{
-                    px: 1.5,
+                    px: 1.75,
                     borderRadius: 99,
                     bgcolor: '#f8fafc',
                     border: '1px solid #e2e8f0',

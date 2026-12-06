@@ -9,7 +9,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
 import StarIcon from '@mui/icons-material/Star'
@@ -554,7 +553,6 @@ export function PromoUpgradeCard({ badge, title, subtitle, ctaLabel, ctaTo }) {
           to={ctaTo}
           variant="contained"
           size="small"
-          endIcon={<ArrowForwardIcon />}
           sx={{
             background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
             color: '#ffffff',

@@ -25,6 +25,7 @@ import LaunchIcon from '@mui/icons-material/Launch'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { superAdminApi } from '../api/client.js'
+import ExecutiveSearchField from '../components/ExecutiveSearchField.jsx'
 import { useAuth } from '../context/useAuth.js'
 
 const STATUS_COLORS = {
@@ -122,13 +123,13 @@ export default function SuperAdminCompaniesPage() {
 
       <Card variant="outlined">
         <CardContent sx={{ p: 2 }}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField
-              label="Search company, email, or city"
-              size="small"
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+            <ExecutiveSearchField
+              aria-label="Search company name, admin email, or city"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              sx={{ flexGrow: 1, minWidth: { xs: '100%', sm: 260 } }}
+              onClear={() => setSearch('')}
+              sx={{ flexGrow: 1, minWidth: { xs: '100%', sm: 280 } }}
             />
             <TextField
               select
